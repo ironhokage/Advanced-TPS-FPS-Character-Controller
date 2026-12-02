@@ -91,10 +91,13 @@ namespace Player.Scripts.Managers
                 characterForward = Vector3.ProjectOnPlane(Vector3.right, up);
             characterForward.Normalize();
 
-            var characterRight = Vector3.Cross(up, characterForward).normalized;
+            var characterRight = Vector3.ProjectOnPlane(charRight, up);
+            if (characterRight.sqrMagnitude < 0.0001f)
+                characterRight = Vector3.Cross(up, characterForward);
+            characterRight.Normalize();
+
             if (charRight.sqrMagnitude > 0.0001f &&
-                Vector3.Dot(characterRight, charRight) > 0f &&
-                Vector3.Dot(characterRight, charRight.normalized) < 0f)
+                Vector3.Dot(characterRight, charRight) < 0f)
             {
                 characterRight = -characterRight;
             }
