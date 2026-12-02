@@ -213,13 +213,23 @@ namespace Player.Scripts.Managers
 
         public void DisableDependency()
         {
-            if (InputManager == null)
-                return;
+            if (InputManager != null)
+            {
+                InputManager.OnJumpTriggered -= _jumpManager.HandleJumpPressed;
+                InputManager.OnJumpReleased -= _jumpManager.HandleJumpReleased;
+                InputManager.OnRunStarted -= OnRunStarted;
+                InputManager.OnRunStopped -= _runManager.HandleRunReleased;
+            }
 
-            InputManager.OnJumpTriggered -= _jumpManager.HandleJumpPressed;
-            InputManager.OnJumpReleased -= _jumpManager.HandleJumpReleased;
-            InputManager.OnRunStarted -= OnRunStarted;
-            InputManager.OnRunStopped -= _runManager.HandleRunReleased;
+            _runManager.HandleRunReleased();
+        }
+
+        public void Reset()
+        {
+            DisableDependency();
+            IsActive = false;
+            _jumpManager.CanJump = false;
+            _groundMovementManager.ResetContext();
         }
 
         private void OnRunStarted()
