@@ -232,6 +232,8 @@ namespace Player.Scripts.Managers
             IsActive = false;
             _jumpManager.CanJump = false;
             _groundMovementManager.ResetContext();
+            _playerInAirMovementManager.ReleaseSettings();
+            _jumpManager.ReleaseSettings();
         }
 
         private void OnRunStarted()
