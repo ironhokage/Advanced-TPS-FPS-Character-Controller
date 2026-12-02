@@ -60,18 +60,33 @@ namespace Player.Scripts.Managers
 
         private async UniTask InitializeAsync(CancellationTokenSource context)
         {
+            // Camera and movement use separate addressable settings. A missing
+            // camera asset should not prevent the character from moving, and
+            // vice versa.
             try
             {
                 await _cameraDependency.InitializeCameraDependencies(context);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+            catch (Exception exception)
+            {
+                Debug.LogError($"Camera initialization failed: {exception}", this);
+            }
+
+            try
+            {
                 await _movementDependency.InitializeMovementDependencies(context);
             }
             catch (OperationCanceledException)
             {
-                // Cancellation is expected when the player is destroyed during loading.
+                return;
             }
             catch (Exception exception)
             {
-                Debug.LogError($"Player controller initialization failed: {exception}");
+                Debug.LogError($"Movement initialization failed: {exception}", this);
             }
         }
 
