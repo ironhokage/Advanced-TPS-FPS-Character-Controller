@@ -78,3 +78,21 @@ A change is ready to merge into the primary controller only when:
 ## Working rhythm
 
 Treat this repository as an occasional project, not a second deadline-heavy engine project. Keep each experiment small enough to finish in a sitting or two, leave a note describing the current state, and make the main controller the stable baseline.
+
+
+## 6. Code quality and confidence backlog
+
+These are investigation and implementation candidates, not claims that the current code is broken. Work from a reproducible issue, make one focused change, and verify it in the Unity Editor.
+
+- [ ] Audit Addressables handle ownership: define who releases each handle, including success, failure, cancellation, disable, and destroy paths.
+- [ ] Review async initialization lifecycle and cancellation. Confirm partially initialized dependencies cannot be used after disable/destroy; add focused tests where practical.
+- [ ] Replace or explicitly document static player contexts if multi-player support is not intended. Avoid silently changing the current single-player assumption.
+- [ ] Add EditMode tests for pure movement math and settings validation after extracting only logic testable without Unity scene state.
+- [ ] Add PlayMode tests for a small set of stable controller behaviors once a reliable test scene exists.
+- [ ] Validate serialized camera references and camera tags with actionable editor-time diagnostics.
+- [ ] Audit incomplete features (coyote time, dash, crouch, gravity scaffolding, camera smoothing, head bob) and choose per feature: implement, document as unsupported, or remove after reference/asset checks.
+- [ ] Check input event subscriptions and async tasks have symmetrical cleanup across enable/disable/destroy.
+- [ ] Add a reproducible movement test scene and record baseline settings before tuning behavior.
+- [ ] Review package/editor compatibility and third-party notices before dependency upgrades.
+
+**Human verification required:** every behavior-affecting change needs an Editor/Play Mode check. Static validation and CI cannot establish movement feel or prove serialized scene references work at runtime.
