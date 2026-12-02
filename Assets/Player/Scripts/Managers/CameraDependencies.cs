@@ -43,8 +43,8 @@ namespace Player.Managers
             try
             {
                 await _cameraInput.InstantiateAsync(cancellationToken);
-                await _cameraRotation.InstantiateAsync(context.Token);
-                await _cameraPosition.InstantiateAsync(context.Token);
+                await _cameraRotation.InstantiateAsync(cancellationToken);
+                await _cameraPosition.InstantiateAsync(cancellationToken);
                 await _cameraEffectsManager.InstantiateAsyncZoomSettings(cancellationToken);
                 await _cameraEffectsManager.InstantiateAsyncFOVSettings(cancellationToken);
                 await _cameraEffectsManager.InstantiateAsyncImmersiveFOVSettings(cancellationToken);
