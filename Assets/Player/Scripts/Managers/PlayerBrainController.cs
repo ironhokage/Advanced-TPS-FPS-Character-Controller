@@ -211,12 +211,12 @@ namespace Player.Scripts.Managers
 
         private void OnDestroy()
         {
-            if (_cts == null)
-                return;
-
-            _cts.Cancel();
-            _cts.Dispose();
-            _cts = null;
+            if (_cts != null)
+            {
+                _cts.Cancel();
+                _cts.Dispose();
+                _cts = null;
+            }
 
             _movementDependency.Reset();
 
