@@ -20,9 +20,7 @@ These games are references for feel and design study, not a feature checklist or
 
 The existing **PlayerBrainController + Kinematic Character Controller (KCC)** setup remains the primary implementation. Improvements should strengthen, clarify, or extend that controller—not replace it with a new controller architecture.
 
-The project is intentionally allowed to be a little “vibe coded”: small experiments, quick prototypes, and occasional playful ideas are welcome. Keep experiments isolated, record what they taught me, and only promote tested improvements into the main controller.
-
-The existing **PlayerBrainController + Kinematic Character Controller (KCC)** implementation remains the primary controller. The project is being improved around that architecture rather than replaced with a different controller.
+Keep experiments deliberate and isolated. Record what each experiment is intended to test, what it taught you, and whether the result belongs in the main controller.
 
 > **Project status:** active personal/learning project. Some systems are implemented, some are experimental, and runtime behavior still needs to be verified in the Unity Editor. See [the audit](docs/bug-audit.md) and [roadmap](docs/roadmap.md).
 
