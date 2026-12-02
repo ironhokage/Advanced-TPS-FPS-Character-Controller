@@ -22,6 +22,8 @@ namespace Player.Managers.Movement
         private static float ClampedDeltaTime => PlayerContext.State.ClampedDeltaTime;
         private static KinematicCharacterMotor Motor => PlayerContext.State.Motor;
         public MovementSettings Settings { get; set; }
+        private UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationHandle<MovementSettings> _settingsHandle;
+        private bool _hasSettingsHandle;
         #endregion
 
         #region Frame State
@@ -69,8 +71,9 @@ namespace Player.Managers.Movement
 
             try
             {
-                var handle = Addressables.LoadAssetAsync<MovementSettings>("MovementSettings");
-                Settings = await handle.ToUniTask();
+                _settingsHandle = Addressables.LoadAssetAsync<MovementSettings>("MovementSettings");
+                _hasSettingsHandle = true;
+                Settings = await _settingsHandle.ToUniTask();
 
                 if (Settings == null)
                     throw new InvalidOperationException("Addressable 'MovementSettings' resolved to null.");
@@ -80,6 +83,7 @@ namespace Player.Managers.Movement
             }
             catch (Exception e)
             {
+                ReleaseSettings();
                 Debug.LogError("Failed to load MovementSettings: " + e.Message);
                 throw;
             }
@@ -95,6 +99,7 @@ namespace Player.Managers.Movement
 
         public void ResetContext()
         {
+            ReleaseSettings();
             if (GroundMovementContext.DirectionHooks == this)
                 GroundMovementContext.DirectionHooks = null;
 
@@ -103,6 +108,18 @@ namespace Player.Managers.Movement
 
             if (GroundMovementContext.MovementHooks == this)
                 GroundMovementContext.MovementHooks = null;
+        }
+
+        private void ReleaseSettings()
+        {
+            Settings = null;
+            if (!_hasSettingsHandle)
+                return;
+
+            if (_settingsHandle.IsValid())
+                Addressables.Release(_settingsHandle);
+
+            _hasSettingsHandle = false;
         }
 
         #region Main Entry
