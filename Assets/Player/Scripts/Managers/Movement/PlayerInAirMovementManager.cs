@@ -41,7 +41,7 @@ namespace Player.Managers.Movement
             }
             catch(Exception e)
             {
-                Debug.LogError("Failed to load CameraRotationSettings: " + e.Message);
+                Debug.LogError("Failed to load AirMovementSettings: " + e.Message);
                 throw;
             }
         }
