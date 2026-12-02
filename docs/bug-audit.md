@@ -10,7 +10,7 @@ This audit is based on repository source inspection. The Unity Editor and a runn
 | Movement basis | The FPS fallback projected the up vector onto its own plane, producing a zero vector. | Use safe projected forward/right basis vectors and camera-relative fallback. |
 | Ground movement diagnostics | RightDot used ForwardBody, duplicating the forward calculation. | Calculate the right-axis dot product against RightBody. |
 | Speed soft clamp | A negative blend amount below max speed could extrapolate the velocity interpolation. | Apply the soft clamp only when speed is above the configured cap. |
-| State machine | Transition sets used unordered iteration, and jump/air state paths were incomplete in the KCC wrapper. | Make transition evaluation deterministic and wire ground, jump, air and landing state paths. |
+| State machine | Transition evaluation was deterministic, but a satisfied global transition targeting the current state could starve state-local transitions. | Skip self-target transitions so local landing transitions can be evaluated; retain explicit transition priority. |
 | Player setup | Required Inspector references were dereferenced without actionable validation. | Validate the motor, input manager and walk/run settings before initialization. |
 | Camera setup | Missing camera references could lead to null dereferences during update/switch. | Guard camera lookup, switching and update paths; fall back to character forward for movement input. |
 | Camera ownership | Duplicate FPS/TPS tags were silently accepted and the cursor could remain locked after disabling the controller. | Require exactly one camera per tag and restore the cursor state when the controller is disabled or destroyed. |

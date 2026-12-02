@@ -11,7 +11,7 @@ The goal is to preserve the existing character controller and make it dependable
 - [x] Correct the zero-vector movement fallback.
 - [x] Fix the duplicated right-axis movement diagnostic.
 - [x] Fix the ground-speed soft-clamp interpolation.
-- [x] Make state transitions deterministic.
+- [x] Make state transitions deterministic and skip self-target transitions so global conditions cannot starve local landing transitions.
 - [x] Connect jump/air/landing state paths.
 - [x] Add basic dependency validation and camera null guards.
 - [x] Harden Input Action registration and gamepad classification.

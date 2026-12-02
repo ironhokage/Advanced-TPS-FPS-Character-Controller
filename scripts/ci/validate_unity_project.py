@@ -246,6 +246,46 @@ def validate_script_metadata() -> None:
     )
 
 
+def validate_runtime_source_contracts() -> None:
+    state_machine = read_text("Assets/Player/Scripts/StateMachines/Base/StateMachine.cs")
+    if state_machine is not None:
+        check(
+            state_machine.count("ReferenceEquals(transition.To, CurrentState.State)") >= 2,
+            "State machine skips self-target transitions so landing transitions are not starved",
+            "State machine must skip self-target global and local transitions",
+        )
+
+    input_manager = read_text("Assets/Player/Input/UniversalInputManager.cs")
+    if input_manager is not None:
+        check(
+            "binding.Action.performed -= binding.Performed" in input_manager
+            and "binding.Action.canceled -= binding.Canceled" in input_manager
+            and "UnregisterPlayerInputActions();" in input_manager,
+            "Input action callbacks are unsubscribed during teardown",
+            "Input action callback teardown is incomplete",
+        )
+
+    player_context = read_text("Assets/Player/Scripts/Locomotion/Interface/Context/PlayerContext.cs")
+    if player_context is not None:
+        check(
+            "TryRegister(" in player_context
+            and "Unregister(" in player_context
+            and "ReferenceEquals(_owner, owner)" in player_context,
+            "Static player context enforces a single active owner",
+            "Static player context must enforce owner registration and teardown",
+        )
+
+    camera_dependencies = read_text("Assets/Player/Scripts/Managers/CameraDependencies.cs")
+    if camera_dependencies is not None:
+        check(
+            "context.Token" not in camera_dependencies
+            and "InitializeAsync(cancellationToken)" not in camera_dependencies
+            and "InstantiateAsync(cancellationToken)" in camera_dependencies,
+            "Camera Addressables initialization receives the active cancellation token",
+            "Camera dependency initialization contains stale or missing cancellation-token propagation",
+        )
+
+
 def validate_ide_hygiene() -> None:
     ide_files = [
         path.relative_to(ROOT).as_posix()
@@ -266,6 +306,7 @@ def main() -> int:
     validate_build_scenes()
     validate_required_tags()
     validate_script_metadata()
+    validate_runtime_source_contracts()
     validate_ide_hygiene()
 
     for item in CHECKS:
