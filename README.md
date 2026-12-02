@@ -209,40 +209,39 @@ Avoid broad rewrites and unnecessary folder moves. Preserve serialized asset ref
 
 Third-party names and links are provided for attribution and dependency discovery; their owners retain their respective rights.
 
-
 ## Timed update plan
 
-This is a lightweight cadence, not a deadline. Use it when Lucent work is on track; skip a session whenever it would distract from Lucent.
+This is a lightweight cadence, not a deadline. Use it when you have time and interest; skip a session whenever it would turn the project into a competing commitment.
 
 | Timebox | Focus | Deliverable |
 | --- | --- | --- |
 | Session 1 — 30–60 min | Check CI, reproduce current issues, capture a baseline | Note scene, settings, input device, route, and what feels wrong |
 | Session 2 — 30–60 min | Pick one variable: acceleration, air control, jump, camera, or landing | One isolated experiment and before/after notes |
 | Session 3 — 30–60 min | Test in FPS/TPS and keyboard/gamepad where available | Keep/revert decision and a short test record |
-| Session 4 — 30 min | Clean up and decide the next tiny task | Small commit or parked experiment; no forced feature |
+| Session 4 — 30 min | Clean up and decide the next small task | Small commit or parked experiment; no forced feature |
 | Ongoing — every 2–4 weeks | Revisit only if it is still fun or useful | One focused improvement, or no change |
 
-**Stop rule:** if a task expands beyond two short sessions, park it with a note. Do not let this project take time from Lucent's current milestone.
+**Stop rule:** if a task expands beyond two short sessions, park it with a note. Keep the scope appropriate for an occasional personal project.
 
-## Manual work that helps both this project and Lucent
+## Manual work that helps this project
 
 ### High-value, short tasks
 
 - Write a movement-feel note: describe one issue plainly, then identify likely variables. This practices turning subjective feedback into engineering hypotheses.
-- Record a baseline: Unity version, scene, settings, input device, FPS, and a repeatable route. This builds the same profiling discipline useful in Lucent.
+- Record a baseline: Unity version, scene, settings, input device, FPS, and a repeatable route.
 - Change one variable at a time: acceleration, deceleration, air control, jump height, camera damping, or FOV. Keep a tiny before/after table.
-- Draw the movement update flow: input → desired velocity → motor movement → grounding/state update → camera. This reinforces system separation useful in Lucent.
-- Keep a vector/math notebook: explain velocity, acceleration, dot products, ground-plane projection, and interpolation; add pseudocode or a C++ equivalent when relevant to Lucent.
+- Draw the movement update flow: input → desired velocity → motor movement → grounding/state update → camera. This reinforces system separation.
+- Keep a vector/math notebook: explain velocity, acceleration, dot products, ground-plane projection, and interpolation; add pseudocode when relevant.
 - Use the Unity Profiler to answer one specific question, such as whether a camera effect allocates or which update path costs time.
 - Test edge cases: stop/start, reverse direction, walk/run transition, slopes up/down, jump while moving, land and immediately jump, FPS/TPS switch, and gamepad reconnect.
 - Maintain a tiny reproduction log: expected result, actual result, steps, and the smallest suspected system.
 
-### Occasional deeper tasks — only when Lucent is not under pressure
+### Occasional deeper tasks
 
 - Add one small PlayMode test for a deterministic behavior, such as a settings clamp or state transition.
 - Compare keyboard and gamepad response and document where the feel differs.
-- Prototype a camera response or input curve in isolation, then write down the transferable idea—not necessarily the Unity implementation.
+- Prototype a camera response or input curve in isolation, then record what you learned.
 - Analyze a short reference clip for timing, anticipation, acceleration, and camera response without trying to recreate an entire game.
-- Improve one diagnostic or test helper that could inspire a lightweight equivalent in Lucent.
+- Improve one diagnostic or test helper that makes future experiments easier.
 
-Avoid building a custom editor, general movement framework, full animation system, or large feature just to make this repo feel “complete.” The value is in controlled experiments and what you learn. **Lucent stays the priority; this project should support it, not create a competing deadline.**
+Avoid building a custom editor, general movement framework, full animation system, or large feature just to make this repo feel “complete.” The value is in controlled experiments and what you learn.
