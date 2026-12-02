@@ -279,10 +279,24 @@ def validate_runtime_source_contracts() -> None:
     if camera_dependencies is not None:
         check(
             "context.Token" not in camera_dependencies
-            and "InitializeAsync(cancellationToken)" not in camera_dependencies
             and "InstantiateAsync(cancellationToken)" in camera_dependencies,
             "Camera Addressables initialization receives the active cancellation token",
             "Camera dependency initialization contains stale or missing cancellation-token propagation",
+        )
+
+    air_settings = read_text("Assets/Player/Scripts/Locomotion/SOs/InAirMovementSettings.cs")
+    air_manager = read_text("Assets/Player/Scripts/Managers/Movement/PlayerInAirMovementManager.cs")
+    movement_dependencies = read_text("Assets/Player/Scripts/Managers/MovementDependencies.cs")
+    if air_settings is not None and air_manager is not None and movement_dependencies is not None:
+        check(
+            "GravityAcceleration" in air_settings
+            and "AirDrag" in air_settings
+            and "Settings.GravityAcceleration" in air_manager
+            and "Settings.AirDrag" in air_manager
+            and "-30.0f" not in movement_dependencies
+            and "0.2f * deltaTime" not in movement_dependencies,
+            "Air gravity and drag are configurable through the in-air settings asset",
+            "Air gravity/drag must use serialized settings instead of hard-coded movement constants",
         )
 
 

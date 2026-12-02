@@ -26,6 +26,7 @@ This audit is based on repository source inspection. The Unity Editor and a runn
 | Input callback lifetime | Action callbacks were attached without retaining delegates for teardown. | Retain each action/delegate pair and unsubscribe on destruction; reset device state when the active device is removed. |
 | Gamepad device detection | Gamepad stick input could be classified as buttons, so camera input selection could ignore it. | Classify Gamepad and Joystick devices as joystick input. |
 | Spring integration | Invalid timestep or spring parameters could produce non-finite math results. | Guard invalid timestep, mass and stiffness; reset now returns to StartValue. |
+| Air physics tuning | Gravity and air drag were hard-coded in the movement callback. | Move both values into InAirMovementSettings and apply them in the in-air movement manager, including frames with no steering input. |
 | Lifecycle | Async cancellation and static shared contexts were not consistently cleaned up on teardown. | Cancel in OnDestroy and clear context references owned by this controller. |
 | Repository hygiene | IDE workspace files were checked into the Unity project, including inside Assets. | Remove tracked .idea workspace files and ignore IDE-local metadata. |
 
@@ -37,7 +38,7 @@ These are not claimed as fixed:
 - **Coyote time:** coyote settings assets exist, but the current jump manager primarily implements jump buffering. Verify whether coyote time is actually wired before relying on it.
 - **Dash:** the Input Actions asset has a Dash action and the input manager emits dash events, but dash is not yet connected to the primary movement state graph.
 - **Crouch:** crouch events exist in the input manager, but the current Player action map does not define a Crouch action.
-- **Gravity manager:** PlayerGravityManager appears scaffold-level and is not the active gravity implementation used by the current movement callback.
+- **Gravity manager:** active gravity and air drag are now configurable through InAirMovementSettings and applied by PlayerInAirMovementManager. PlayerGravityManager remains scaffold-level and its apex/hang-time logic is not integrated; do not treat it as an active system.
 - **Camera smoothing setting:** TpsCameraPositionSmoothing is present in CameraPositionSettings; the current camera positioning implementation does not appear to apply it.
 - **Head bob:** the stop-state spring target updates in HeadBobManager are commented out; this effect should be treated as incomplete.
 - **Static contexts:** the shared PlayerContext/GroundMovementContext design remains single-player. PlayerContext now enforces one active PlayerBrainController owner and refuses a second registration instead of silently replacing the first. Supporting multiple players still requires instance-scoped contexts throughout dependent systems.

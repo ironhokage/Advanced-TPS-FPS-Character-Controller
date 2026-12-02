@@ -15,3 +15,5 @@ MonoBehaviour:
   <AirWalkSpeed>k__BackingField: 9
   <AirWalkAccel>k__BackingField: 11
   <AirWalkDecel>k__BackingField: 10
+  <GravityAcceleration>k__BackingField: 30
+  <AirDrag>k__BackingField: 0.2

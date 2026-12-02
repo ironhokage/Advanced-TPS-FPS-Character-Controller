@@ -187,9 +187,10 @@ namespace Player.Scripts.Managers
             }
             else
             {
-                currentVelocity += up * (-30.0f * deltaTime);
-                currentVelocity *= 1f / (1f + 0.2f * deltaTime);
-                _playerInAirMovementManager.HandleInAirMovement(ref currentVelocity, _moveInputVector);
+                _playerInAirMovementManager.HandleInAirMovement(
+                    ref currentVelocity,
+                    _moveInputVector,
+                    deltaTime);
             }
 
             _jumpManager.ApplyJumpForce(ref currentVelocity);

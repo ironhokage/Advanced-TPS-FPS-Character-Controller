@@ -45,7 +45,7 @@ Implements KCC's **ICharacterController** contract and owns the project's moveme
 ### Ground and air movement
 
 - **PlayerGroundMovementManager** handles ground acceleration, direction, slope influence, responsiveness and drag.
-- **PlayerInAirMovementManager** handles steering and horizontal velocity limiting while airborne.
+- **PlayerInAirMovementManager** applies configurable gravity and air drag, then handles airborne steering and horizontal velocity limiting. Gravity magnitude and air drag live in the `InAirMovementSettings` asset so the active physics behavior is tunable without editing code.
 - **PlayerJumpManager** handles jump input, jump buffering and the takeoff velocity.
 
 ### CameraDependencies

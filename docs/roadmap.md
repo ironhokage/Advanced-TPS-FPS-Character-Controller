@@ -55,12 +55,14 @@ The goal is to preserve the existing character controller and make it dependable
 
 ### 5. Deeper architecture upgrades
 
+- [x] Move active gravity acceleration and air drag out of hard-coded movement code into serialized `InAirMovementSettings` values.
+
 - [x] Define ownership and release rules for movement and camera Addressables handles; release them on failure, cancellation and controller teardown.
 - [ ] Verify interrupted Addressables loads and teardown behavior in the Unity Editor.
 - [ ] Decide whether the static PlayerContext pattern should remain single-player or become instance-scoped.
 - [ ] Implement coyote time if it remains a desired feature.
 - [ ] Connect dash and crouch only when their intended behavior is designed and tested.
-- [ ] Finish or remove unused physics scaffolding after reviewing intended gravity behavior.
+- [ ] Finish or remove unused `PlayerGravityManager` apex/hang-time scaffolding after deciding whether variable-height jump behavior is wanted.
 - [ ] Finish camera offset/head-bob integration.
 - [ ] Add tests for pure movement math and state-machine transitions.
 
