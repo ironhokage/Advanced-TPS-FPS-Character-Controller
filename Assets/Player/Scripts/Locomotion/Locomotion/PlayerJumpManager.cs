@@ -40,6 +40,11 @@ namespace Player.Locomotion.Locomotion
                 _jumpBufferCounter = 0f;
                 return Settings;
             }
+            catch (OperationCanceledException)
+            {
+                ReleaseSettings();
+                throw;
+            }
             catch (Exception exception)
             {
                 ReleaseSettings();

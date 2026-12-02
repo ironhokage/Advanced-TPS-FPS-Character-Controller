@@ -82,6 +82,11 @@ namespace Player.Managers.Movement
                 SetupInterfaces();
                 return Settings;
             }
+            catch (OperationCanceledException)
+            {
+                ReleaseSettings();
+                throw;
+            }
             catch (Exception e)
             {
                 ReleaseSettings();

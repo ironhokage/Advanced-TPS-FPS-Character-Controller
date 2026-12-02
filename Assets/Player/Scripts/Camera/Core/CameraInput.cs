@@ -36,6 +36,11 @@ namespace Player.Camera.Core
 
                 return _inputSettings;
             }
+            catch (OperationCanceledException)
+            {
+                ReleaseSettings();
+                throw;
+            }
             catch (Exception exception)
             {
                 ReleaseSettings();

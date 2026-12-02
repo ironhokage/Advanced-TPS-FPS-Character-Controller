@@ -54,6 +54,11 @@ namespace Player.Managers.Movement
 
                 return Settings;
             }
+            catch (OperationCanceledException)
+            {
+                ReleaseSettings();
+                throw;
+            }
             catch(Exception e)
             {
                 ReleaseSettings();

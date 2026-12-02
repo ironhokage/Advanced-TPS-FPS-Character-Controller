@@ -54,6 +54,11 @@ namespace Player.Scripts.Camera.Effects
                 
                 return _cameraZoom.ZoomSettings;
             }
+            catch (OperationCanceledException)
+            {
+                ReleaseSettings();
+                throw;
+            }
             catch (Exception e)
             {
                 ReleaseSettings();
@@ -77,6 +82,11 @@ namespace Player.Scripts.Camera.Effects
                 
                 return _dynamicFOV.CameraFOVSettings;
             }
+            catch (OperationCanceledException)
+            {
+                ReleaseSettings();
+                throw;
+            }
             catch (Exception e)
             {
                 ReleaseSettings();
@@ -97,6 +107,11 @@ namespace Player.Scripts.Camera.Effects
                 if (_bodyImmersiveFOV.ImmersiveFOVSettings == null)
                     throw new InvalidOperationException("Addressable 'ImmersiveFOVSettings' resolved to null.");
                 return _bodyImmersiveFOV.ImmersiveFOVSettings;
+            }
+            catch (OperationCanceledException)
+            {
+                ReleaseSettings();
+                throw;
             }
             catch (Exception e)
             {

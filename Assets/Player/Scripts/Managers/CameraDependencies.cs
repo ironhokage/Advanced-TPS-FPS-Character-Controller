@@ -49,6 +49,11 @@ namespace Player.Managers
                 await _cameraEffectsManager.InstantiateAsyncFOVSettings(cancellationToken);
                 await _cameraEffectsManager.InstantiateAsyncImmersiveFOVSettings(cancellationToken);
             }
+            catch (OperationCanceledException)
+            {
+                ReleaseSettings();
+                throw;
+            }
             catch (Exception exception)
             {
                 ReleaseSettings();

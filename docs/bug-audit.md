@@ -34,7 +34,7 @@ This audit is based on repository source inspection. The Unity Editor and a runn
 
 These are not claimed as fixed:
 
-- **Addressables handle lifetime:** movement and camera settings loaders now retain their Addressables handles, release them on failed or cancelled initialization, and release successful loads during controller teardown. Cancellation stops the await; it does not guarantee that the underlying Addressables operation itself is cancelled. Interrupted loads and scene teardown still require Unity Editor verification.
+- **Addressables handle lifetime:** movement and camera settings loaders now retain their Addressables handles, release them on failed or cancelled initialization, and release successful loads during controller teardown. Expected cancellation is handled separately from load failures so normal teardown does not produce false error logs. Cancellation stops the await; it does not guarantee that the underlying Addressables operation itself is cancelled. Interrupted loads and scene teardown still require Unity Editor verification.
 - **Coyote time:** coyote settings assets exist, but the current jump manager primarily implements jump buffering. Verify whether coyote time is actually wired before relying on it.
 - **Dash:** the Input Actions asset has a Dash action and the input manager emits dash events, but dash is not yet connected to the primary movement state graph.
 - **Crouch:** crouch events exist in the input manager, but the current Player action map does not define a Crouch action.

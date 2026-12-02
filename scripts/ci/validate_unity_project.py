@@ -284,6 +284,27 @@ def validate_runtime_source_contracts() -> None:
             "Camera dependency initialization contains stale or missing cancellation-token propagation",
         )
 
+    addressable_loaders = (
+        "Assets/Player/Scripts/Managers/Movement/PlayerGroundMovementManager.cs",
+        "Assets/Player/Scripts/Managers/Movement/PlayerInAirMovementManager.cs",
+        "Assets/Player/Scripts/Locomotion/Locomotion/PlayerJumpManager.cs",
+        "Assets/Player/Scripts/Camera/Core/CameraInput.cs",
+        "Assets/Player/Scripts/Camera/Core/CameraPositionManager.cs",
+        "Assets/Player/Scripts/Camera/Core/CameraRotation.cs",
+        "Assets/Player/Scripts/Camera/Effects/EffectsManager.cs",
+        "Assets/Player/Scripts/Managers/CameraDependencies.cs",
+    )
+    cancellation_handling_complete = True
+    for loader_path in addressable_loaders:
+        loader_source = read_text(loader_path)
+        if loader_source is None or "catch (OperationCanceledException)" not in loader_source:
+            cancellation_handling_complete = False
+    check(
+        cancellation_handling_complete,
+        "Addressables cancellation releases handles without logging expected teardown as a load failure",
+        "Every Addressables loader must handle OperationCanceledException separately and release its handle",
+    )
+
     air_settings = read_text("Assets/Player/Scripts/Locomotion/SOs/InAirMovementSettings.cs")
     air_manager = read_text("Assets/Player/Scripts/Managers/Movement/PlayerInAirMovementManager.cs")
     movement_dependencies = read_text("Assets/Player/Scripts/Managers/MovementDependencies.cs")

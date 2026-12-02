@@ -38,6 +38,11 @@ namespace Player.Scripts.Camera.Core
 
                 return RotationSettings;
             }
+            catch (OperationCanceledException)
+            {
+                ReleaseSettings();
+                throw;
+            }
             catch(Exception e)
             {
                 ReleaseSettings();

@@ -29,6 +29,11 @@ namespace Player.Scripts.Camera.Core
 
                 return PositionSettings;
             }
+            catch (OperationCanceledException)
+            {
+                ReleaseSettings();
+                throw;
+            }
             catch (Exception exception)
             {
                 ReleaseSettings();
