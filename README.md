@@ -188,6 +188,7 @@ The checked-in Build Settings currently enable **Assets/OutdoorsScene.unity**. C
 - [Bug audit and known limitations](docs/bug-audit.md)
 - [Upgrade roadmap and playtest checklist](docs/roadmap.md)
 - [Movement experiments](Assets/Player/Experiments/README.md)
+- [Low-pressure hobby year plan](docs/hobby-year-plan.md)
 
 ## Development approach
 
