@@ -1,6 +1,26 @@
 # Advanced TPS / FPS Character Controller
 
-A Unity character-controller project focused on responsive first-person and third-person movement, modular gameplay systems, and hands-on movement experiments.
+[![Windows CI](https://github.com/ironhokage/Advanced-TPS-FPS-Character-Controller/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ironhokage/Advanced-TPS-FPS-Character-Controller/actions/workflows/ci.yml)
+[![Linux CI](https://github.com/ironhokage/Advanced-TPS-FPS-Character-Controller/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ironhokage/Advanced-TPS-FPS-Character-Controller/actions/workflows/ci.yml)
+
+A personal Unity movement laboratory for maintaining and improving my existing first-person / third-person controller. This is an occasional, hands-on project: a place to test movement ideas, learn from playtests, and have fun without turning it into a second engine-sized commitment.
+
+## Movement goal
+
+The long-term feel target is to learn from **Cyberpunk 2077** and **Mirror's Edge** while making something of my own:
+
+- **Dynamic:** momentum, acceleration, air control, slopes, landings, and camera response should make movement feel alive.
+- **Grounded and believable:** motion should have weight and readable physical cues, without treating realism as a requirement to copy every real-world limitation.
+- **Easy to control:** input should be predictable, responsive, and forgiving. The player should feel in charge, not fight the controller.
+- **Expressive:** sprinting, jumping, turning, and landing should each have a distinct, readable feel.
+
+These games are references for feel and design study, not a feature checklist or a promise to reproduce their systems. The goal is a controller with its own identity.
+
+## Keep the controller
+
+The existing **PlayerBrainController + Kinematic Character Controller (KCC)** setup remains the primary implementation. Improvements should strengthen, clarify, or extend that controller—not replace it with a new controller architecture.
+
+The project is intentionally allowed to be a little “vibe coded”: small experiments, quick prototypes, and occasional playful ideas are welcome. Keep experiments isolated, record what they taught me, and only promote tested improvements into the main controller.
 
 The existing **PlayerBrainController + Kinematic Character Controller (KCC)** implementation remains the primary controller. The project is being improved around that architecture rather than replaced with a different controller.
 
@@ -189,3 +209,41 @@ Avoid broad rewrites and unnecessary folder moves. Preserve serialized asset ref
 - Original spring implementation attribution is included in **Assets/Player/Spring/BaseSpring.cs** and **FloatSpring.cs**.
 
 Third-party names and links are provided for attribution and dependency discovery; their owners retain their respective rights.
+
+
+## Timed update plan
+
+This is a lightweight cadence, not a deadline. Use it when Lucent work is on track; skip a session whenever it would distract from Lucent.
+
+| Timebox | Focus | Deliverable |
+| --- | --- | --- |
+| Session 1 — 30–60 min | Check CI, reproduce current issues, capture a baseline | Note scene, settings, input device, route, and what feels wrong |
+| Session 2 — 30–60 min | Pick one variable: acceleration, air control, jump, camera, or landing | One isolated experiment and before/after notes |
+| Session 3 — 30–60 min | Test in FPS/TPS and keyboard/gamepad where available | Keep/revert decision and a short test record |
+| Session 4 — 30 min | Clean up and decide the next tiny task | Small commit or parked experiment; no forced feature |
+| Ongoing — every 2–4 weeks | Revisit only if it is still fun or useful | One focused improvement, or no change |
+
+**Stop rule:** if a task expands beyond two short sessions, park it with a note. Do not let this project take time from Lucent's current milestone.
+
+## Manual work that helps both this project and Lucent
+
+### High-value, short tasks
+
+- Write a movement-feel note: describe one issue plainly, then identify likely variables. This practices turning subjective feedback into engineering hypotheses.
+- Record a baseline: Unity version, scene, settings, input device, FPS, and a repeatable route. This builds the same profiling discipline useful in Lucent.
+- Change one variable at a time: acceleration, deceleration, air control, jump height, camera damping, or FOV. Keep a tiny before/after table.
+- Draw the movement update flow: input → desired velocity → motor movement → grounding/state update → camera. This reinforces system separation useful in Lucent.
+- Keep a vector/math notebook: explain velocity, acceleration, dot products, ground-plane projection, and interpolation; add pseudocode or a C++ equivalent when relevant to Lucent.
+- Use the Unity Profiler to answer one specific question, such as whether a camera effect allocates or which update path costs time.
+- Test edge cases: stop/start, reverse direction, walk/run transition, slopes up/down, jump while moving, land and immediately jump, FPS/TPS switch, and gamepad reconnect.
+- Maintain a tiny reproduction log: expected result, actual result, steps, and the smallest suspected system.
+
+### Occasional deeper tasks — only when Lucent is not under pressure
+
+- Add one small PlayMode test for a deterministic behavior, such as a settings clamp or state transition.
+- Compare keyboard and gamepad response and document where the feel differs.
+- Prototype a camera response or input curve in isolation, then write down the transferable idea—not necessarily the Unity implementation.
+- Analyze a short reference clip for timing, anticipation, acceleration, and camera response without trying to recreate an entire game.
+- Improve one diagnostic or test helper that could inspire a lightweight equivalent in Lucent.
+
+Avoid building a custom editor, general movement framework, full animation system, or large feature just to make this repo feel “complete.” The value is in controlled experiments and what you learn. **Lucent stays the priority; this project should support it, not create a competing deadline.**
