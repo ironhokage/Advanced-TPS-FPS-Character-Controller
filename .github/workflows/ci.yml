@@ -1,0 +1,106 @@
+name: Unity CI
+
+on:
+  push:
+    branches:
+      - main
+      - "upgrade/**"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${ github.workflow }$-${ github.ref }$
+  cancel-in-progress: true
+
+jobs:
+  validate-project:
+    name: Validate project ($${ matrix.os }$)
+    runs-on: ${ matrix.os }$
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - windows-2022
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate Unity project structure
+        run: python scripts/ci/validate_unity_project.py
+
+  build-player:
+    name: Build ($${ matrix.target_platform }$)
+    needs: validate-project
+    runs-on: ${ matrix.os }$
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target_platform: StandaloneLinux64
+          - os: windows-2022
+            target_platform: StandaloneWindows64
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Check Unity license configuration
+        id: license
+        shell: bash
+        env:
+          UNITY_LICENSE: ${ secrets.UNITY_LICENSE }$
+          UNITY_EMAIL: ${ secrets.UNITY_EMAIL }$
+          UNITY_PASSWORD: ${ secrets.UNITY_PASSWORD }$
+          UNITY_SERIAL: ${ secrets.UNITY_SERIAL }$
+        run: |
+          if [ -n "$UNITY_LICENSE" ] || { [ -n "$UNITY_EMAIL" ] && [ -n "$UNITY_PASSWORD" ] && [ -n "$UNITY_SERIAL" ]; }; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "Unity player build skipped: configure UNITY_LICENSE or the UNITY_EMAIL / UNITY_PASSWORD / UNITY_SERIAL secrets."
+          fi
+
+      - name: Cache Unity Library
+        if: steps.license.outputs.configured == 'true'
+        uses: actions/cache@v4
+        with:
+          path: Library
+          key: UnityLibrary-${ runner.os }$-${ matrix.target_platform }$-${ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }$
+          restore-keys: |
+            UnityLibrary-${ runner.os }$-${ matrix.target_platform }$-
+            UnityLibrary-${ runner.os }$-
+
+      - name: Build Unity player
+        id: build
+        if: steps.license.outputs.configured == 'true'
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${ secrets.UNITY_LICENSE }$
+          UNITY_EMAIL: ${ secrets.UNITY_EMAIL }$
+          UNITY_PASSWORD: ${ secrets.UNITY_PASSWORD }$
+          UNITY_SERIAL: ${ secrets.UNITY_SERIAL }$
+        with:
+          unityVersion: auto
+          targetPlatform: ${ matrix.target_platform }$
+
+      - name: Upload player build
+        if: steps.build.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Player-${ matrix.target_platform }$
+          path: build/${ matrix.target_platform }$
+          if-no-files-found: error
+          retention-days: 10
