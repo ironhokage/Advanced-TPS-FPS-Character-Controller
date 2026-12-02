@@ -93,6 +93,18 @@ namespace Player.Managers.Movement
             GroundMovementContext.MovementHooks = this;
         }
 
+        public void ResetContext()
+        {
+            if (GroundMovementContext.DirectionHooks == this)
+                GroundMovementContext.DirectionHooks = null;
+
+            if (GroundMovementContext.InputHooks == this)
+                GroundMovementContext.InputHooks = null;
+
+            if (GroundMovementContext.MovementHooks == this)
+                GroundMovementContext.MovementHooks = null;
+        }
+
         #region Main Entry
         public void HandleGroundMovement(ref Vector3 velocity, Vector3 moveInputVector)
         {
