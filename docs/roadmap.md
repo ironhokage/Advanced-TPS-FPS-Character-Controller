@@ -16,6 +16,11 @@ The goal is to preserve the existing character controller and make it dependable
 - [x] Add basic dependency validation and camera null guards.
 - [x] Harden Input Action registration and gamepad classification.
 - [x] Guard the damped float spring against invalid parameters.
+- [x] Separate base zoom FOV from dynamic FOV modifiers.
+- [x] Rebind camera effects when switching between FPS and TPS.
+- [x] Apply the immersive camera offset to the active camera transform.
+- [x] Guard pitch soft-zone and gamepad sensitivity edge cases.
+- [x] Validate jump and in-air settings after Addressables loading.
 - [ ] Verify all changes in the Unity Editor.
 - [ ] Run the manual movement checklist in the bug audit.
 
