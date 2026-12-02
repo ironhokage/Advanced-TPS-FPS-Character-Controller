@@ -52,25 +52,51 @@ namespace Player.Managers.Movement
         #region Setup Procedures
         private void SetupStateMachine()
         {
+            if (Motor == null || MovementHandler == null)
+                throw new System.InvalidOperationException("The KCC motor and movement handler must be assigned before state machine setup.");
+
             PlayerStateMachine = new StateMachine();
 
-            // 1. Declare states
             var idleState = new IdleState(this, animator: null);
             var walkState = new WalkState(this, animator: null, WalkSettings, MovementHandler);
             var runState = new RunState(this, animator: null, RunSettings, MovementHandler);
             var jumpState = new JumpState(this, animator: null);
-            
-            // 2. Declare transitions
-            At(idleState, walkState, new FuncPredicate(() => Motor.Velocity.magnitude > 0.01f));
-            At(walkState, idleState, new FuncPredicate(() => Motor.Velocity.magnitude < 0.05f));
-            At(idleState, jumpState, new FuncPredicate(() => MovementHandler.IsJumpActive && Motor.GroundingStatus.IsStableOnGround));
-            At(jumpState, idleState, new FuncPredicate(() => !MovementHandler.IsJumpActive && Motor.GroundingStatus.IsStableOnGround)); 
-            At(walkState, runState, new FuncPredicate(() => MovementHandler.IsRunning));
-            At(runState, walkState, new FuncPredicate(() => !MovementHandler.IsRunning));
-            
-            // 3. Set the initial state
+            var inAirState = new InAirState(this, animator: null);
+
+            // Global transitions are registered first so jump and airborne
+            // states take priority over ordinary ground locomotion transitions.
+            Any(jumpState, () => IsStableOnGround && MovementHandler.IsJumpActive);
+            Any(inAirState, () => !IsStableOnGround);
+
+            // Idle transitions.
+            At(idleState, runState, () => IsStableOnGround && MovementHandler.IsRunning && HorizontalSpeed > 0.05f);
+            At(idleState, walkState, () => IsStableOnGround && !MovementHandler.IsRunning && HorizontalSpeed > 0.05f);
+
+            // Ground locomotion transitions.
+            At(walkState, idleState, () => IsStableOnGround && !MovementHandler.IsRunning && HorizontalSpeed <= 0.05f);
+            At(walkState, runState, () => IsStableOnGround && MovementHandler.IsRunning);
+            At(runState, idleState, () => IsStableOnGround && !MovementHandler.IsRunning && HorizontalSpeed <= 0.05f);
+            At(runState, walkState, () => IsStableOnGround && !MovementHandler.IsRunning && HorizontalSpeed > 0.05f);
+
+            // Landing transitions restore the appropriate ground locomotion state.
+            At(jumpState, idleState, () => IsStableOnGround && !MovementHandler.IsJumpActive && HorizontalSpeed <= 0.05f);
+            At(jumpState, runState, () => IsStableOnGround && !MovementHandler.IsJumpActive && MovementHandler.IsRunning && HorizontalSpeed > 0.05f);
+            At(jumpState, walkState, () => IsStableOnGround && !MovementHandler.IsJumpActive && !MovementHandler.IsRunning && HorizontalSpeed > 0.05f);
+
+            At(inAirState, idleState, () => IsStableOnGround && HorizontalSpeed <= 0.05f);
+            At(inAirState, runState, () => IsStableOnGround && MovementHandler.IsRunning && HorizontalSpeed > 0.05f);
+            At(inAirState, walkState, () => IsStableOnGround && !MovementHandler.IsRunning && HorizontalSpeed > 0.05f);
+
             PlayerStateMachine.SetState(idleState);
         }
+
+        private bool IsStableOnGround =>
+            Motor != null && Motor.GroundingStatus.IsStableOnGround;
+
+        private float HorizontalSpeed =>
+            Motor != null
+                ? Vector3.ProjectOnPlane(Motor.Velocity, Motor.CharacterUp).magnitude
+                : 0f;
         #endregion
 
         #region State Machine Helpers
