@@ -6,8 +6,7 @@ namespace Player.Experiments
 {
     /// <summary>
     /// Optional on-screen diagnostics for movement experiments.
-    /// Attach this component to the same GameObject as PlayerBrainController.
-    /// Press F3 to toggle the overlay.
+    /// Attach to the same GameObject as PlayerBrainController and press F3 to toggle.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class MovementDebugOverlay : MonoBehaviour
@@ -26,7 +25,7 @@ namespace Player.Experiments
 
             if (player == null)
                 Debug.LogWarning(
-                    ${nameof(MovementDebugOverlay)} requires a {nameof(PlayerBrainController)} reference.",
+                    $"{nameof(MovementDebugOverlay)} requires a {nameof(PlayerBrainController)} reference.",
                     this);
         }
 
@@ -43,19 +42,18 @@ namespace Player.Experiments
 
             var motor = player.Motor;
             var state = player.PlayerState?.CurrentState?.State;
-            var fps = Time.unscaledDeltaTime > 0f
-                ? 1f / Time.unscaledDeltaTime
-                : 0f;
+            var frameTime = Time.unscaledDeltaTime;
+            var fps = frameTime > 0f ? 1f / frameTime : 0f;
 
-            GUILayout.BeginArea(new Rect(12f, 12f, 340f, 205f), GUI.skin.box);
+            GUILayout.BeginArea(new Rect(12f, 12f, 360f, 220f), GUI.skin.box);
             GUILayout.Label("MOVEMENT DIAGNOSTICS  [F3]");
-            GUILayout.Label(${"State: {state?.GetType().Name ?? "Not initialized"}");
-            GUILayout.Label(${"Speed: {motor.Velocity.magnitude:F2} m/s");
-            GUILayout.Label(${"Velocity: {motor.Velocity}");
-            GUILayout.Label(${"Grounded: {motor.GroundingStatus.IsStableOnGround}");
-            GUILayout.Label(${"Found ground: {motor.GroundingStatus.FoundAnyGround}");
-            GUILayout.Label(${"Ground normal: {motor.GroundingStatus.GroundNormal}");
-            GUILayout.Label(${"Frame rate: {fps:F0} FPS");
+            GUILayout.Label($"State: {state?.GetType().Name ?? "Not initialized"}");
+            GUILayout.Label($"Speed: {motor.Velocity.magnitude:F2} m/s");
+            GUILayout.Label($"Velocity: {motor.Velocity}");
+            GUILayout.Label($"Grounded: {motor.GroundingStatus.IsStableOnGround}");
+            GUILayout.Label($"Found ground: {motor.GroundingStatus.FoundAnyGround}");
+            GUILayout.Label($"Ground normal: {motor.GroundingStatus.GroundNormal}");
+            GUILayout.Label($"Frame rate: {fps:F0} FPS");
             GUILayout.EndArea();
         }
     }
