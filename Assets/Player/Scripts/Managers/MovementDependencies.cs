@@ -42,9 +42,9 @@ namespace Player.Scripts.Managers
 
             try
             {
-                await _groundMovementManager.Initialize().AttachExternalCancellation(ctx.Token);
-                await _playerInAirMovementManager.Initialize().AttachExternalCancellation(ctx.Token);
-                await _jumpManager.InitializeJumpSett().AttachExternalCancellation(ctx.Token);
+                await _groundMovementManager.Initialize(ctx.Token);
+                await _playerInAirMovementManager.Initialize(ctx.Token);
+                await _jumpManager.InitializeJumpSett(ctx.Token);
 
                 _jumpManager.Motor = Motor;
                 IsActive = true;

@@ -44,15 +44,16 @@ namespace Player.Managers
 
             try
             {
-                await _cameraInput.InstantiateAsync().AttachExternalCancellation(context.Token);
-                await _cameraRotation.InstantiateAsync().AttachExternalCancellation(context.Token);
-                await _cameraPosition.InstantiateAsync().AttachExternalCancellation(context.Token);
-                await _cameraEffectsManager.InstantiateAsyncZoomSettings().AttachExternalCancellation(context.Token);
-                await _cameraEffectsManager.InstantiateAsyncFOVSettings().AttachExternalCancellation(context.Token);
-                await _cameraEffectsManager.InstantiateAsyncImmersiveFOVSettings().AttachExternalCancellation(context.Token);
+                await _cameraInput.InstantiateAsync(context.Token);
+                await _cameraRotation.InstantiateAsync(context.Token);
+                await _cameraPosition.InstantiateAsync(context.Token);
+                await _cameraEffectsManager.InstantiateAsyncZoomSettings(context.Token);
+                await _cameraEffectsManager.InstantiateAsyncFOVSettings(context.Token);
+                await _cameraEffectsManager.InstantiateAsyncImmersiveFOVSettings(context.Token);
             }
             catch (Exception exception)
             {
+                ReleaseSettings();
                 Debug.LogError($"Camera dependency initialization failed: {exception}");
                 throw;
             }
@@ -67,6 +68,16 @@ namespace Player.Managers
             _cameraPosition.CharUp = CharacterUp;
             _cameraEffectsManager.InitializeEffects();
             IsCameraActive = true;
+        }
+
+        public void ReleaseSettings()
+        {
+            IsCameraActive = false;
+            _activeCamera = null;
+            _cameraInput.ReleaseSettings();
+            _cameraRotation.ReleaseSettings();
+            _cameraPosition.ReleaseSettings();
+            _cameraEffectsManager.ReleaseSettings();
         }
 
         public void UpdateDependency(UniversalInputManager inputManager, bool isInFPS)

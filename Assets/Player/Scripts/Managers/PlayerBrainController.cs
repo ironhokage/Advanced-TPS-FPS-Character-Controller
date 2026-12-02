@@ -219,6 +219,7 @@ namespace Player.Scripts.Managers
             }
 
             _movementDependency.Reset();
+            _cameraDependency.ReleaseSettings();
 
             if (PlayerContext.Movement == this)
                 PlayerContext.Movement = null;

@@ -55,7 +55,8 @@ The goal is to preserve the existing character controller and make it dependable
 
 ### 5. Deeper architecture upgrades
 
-- [ ] Define ownership and release rules for Addressables handles.
+- [x] Define ownership and release rules for movement and camera Addressables handles; release them on failure, cancellation and controller teardown.
+- [ ] Verify interrupted Addressables loads and teardown behavior in the Unity Editor.
 - [ ] Decide whether the static PlayerContext pattern should remain single-player or become instance-scoped.
 - [ ] Implement coyote time if it remains a desired feature.
 - [ ] Connect dash and crouch only when their intended behavior is designed and tested.

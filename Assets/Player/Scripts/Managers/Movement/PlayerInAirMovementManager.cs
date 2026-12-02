@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using Cysharp.Threading.Tasks;
 using Player.Interfaces.Movement.Context;
 using Player.Managers.Interfaces;
@@ -37,13 +38,13 @@ namespace Player.Managers.Movement
         private float _maxAirMoveSpeed;
         #endregion
 
-        public async UniTask<InAirMovementSettings> Initialize()
+        public async UniTask<InAirMovementSettings> Initialize(CancellationToken cancellationToken = default)
         {
             try
             {
                 _settingsHandle = Addressables.LoadAssetAsync<InAirMovementSettings>("AirMovementSettings");
                 _hasSettingsHandle = true;
-                Settings = await _settingsHandle.ToUniTask();
+                Settings = await _settingsHandle.ToUniTask(cancellationToken: cancellationToken);
 
                 if (Settings == null)
                     throw new InvalidOperationException("Addressable 'AirMovementSettings' resolved to null.");
