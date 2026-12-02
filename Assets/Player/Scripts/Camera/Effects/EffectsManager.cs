@@ -162,5 +162,6 @@ namespace Player.Scripts.Camera.Effects
             _dynamicFOV.UpdateCameraFOV(_bodyImmersiveFOV.PitchFactor);
         }
         
+        #endregion
     }
 }
