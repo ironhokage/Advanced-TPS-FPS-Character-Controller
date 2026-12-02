@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using Cysharp.Threading.Tasks;
 using KinematicCharacterController;
 using Player.Camera.Core;
@@ -37,22 +38,25 @@ namespace Player.Managers
             ? PlayerContext.Orientation.CharacterUp
             : Vector3.up;
 
-        public async UniTask InitializeCameraDependencies(System.Threading.CancellationTokenSource context)
+        public async UniTask InitializeCameraDependencies(CancellationToken cancellationToken)
         {
-            if (context == null)
-                throw new ArgumentNullException(nameof(context));
-
             try
             {
-                await _cameraInput.InstantiateAsync().AttachExternalCancellation(context.Token);
-                await _cameraRotation.InstantiateAsync().AttachExternalCancellation(context.Token);
-                await _cameraPosition.InstantiateAsync().AttachExternalCancellation(context.Token);
-                await _cameraEffectsManager.InstantiateAsyncZoomSettings().AttachExternalCancellation(context.Token);
-                await _cameraEffectsManager.InstantiateAsyncFOVSettings().AttachExternalCancellation(context.Token);
-                await _cameraEffectsManager.InstantiateAsyncImmersiveFOVSettings().AttachExternalCancellation(context.Token);
+                await _cameraInput.InstantiateAsync(cancellationToken);
+                await _cameraRotation.InstantiateAsync(cancellationToken);
+                await _cameraPosition.InstantiateAsync(cancellationToken);
+                await _cameraEffectsManager.InstantiateAsyncZoomSettings(cancellationToken);
+                await _cameraEffectsManager.InstantiateAsyncFOVSettings(cancellationToken);
+                await _cameraEffectsManager.InstantiateAsyncImmersiveFOVSettings(cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                ReleaseSettings();
+                throw;
             }
             catch (Exception exception)
             {
+                ReleaseSettings();
                 Debug.LogError($"Camera dependency initialization failed: {exception}");
                 throw;
             }
@@ -63,10 +67,21 @@ namespace Player.Managers
                 return;
             }
 
-            SetCursorState(true);
             _cameraPosition.CharUp = CharacterUp;
             _cameraEffectsManager.InitializeEffects();
             IsCameraActive = true;
+            if (_isControllerEnabled)
+                SetCursorState(true);
+        }
+
+        public void ReleaseSettings()
+        {
+            IsCameraActive = false;
+            _activeCamera = null;
+            _cameraInput.ReleaseSettings();
+            _cameraRotation.ReleaseSettings();
+            _cameraPosition.ReleaseSettings();
+            _cameraEffectsManager.ReleaseSettings();
         }
 
         public void UpdateDependency(UniversalInputManager inputManager, bool isInFPS)

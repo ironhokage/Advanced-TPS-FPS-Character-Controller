@@ -1,34 +1,55 @@
 using System;
+using System.Threading;
 using Cysharp.Threading.Tasks;
 using Player.Camera.SOs;
 using Player.Scripts.Camera.Interfaces.CameraCore;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
+using UnityEngine.ResourceManagement.AsyncOperations;
 
 namespace Player.Scripts.Camera.Core
 {
     public class CameraPositionManager : ICameraPosition
     {
+        private AsyncOperationHandle<CameraPositionSettings> _settingsHandle;
+        private bool _hasSettingsHandle;
         public CameraPositionSettings PositionSettings { get; set; }
         public Vector3 CharUp { get; set; } = Vector3.up;
 
-        public async UniTask<CameraPositionSettings> InstantiateAsync()
+        public async UniTask<CameraPositionSettings> InstantiateAsync(CancellationToken cancellationToken = default)
         {
             try
             {
-                var handle = Addressables.LoadAssetAsync<CameraPositionSettings>("CameraPositionSettings");
-                PositionSettings = await handle.ToUniTask();
+                _settingsHandle = Addressables.LoadAssetAsync<CameraPositionSettings>("CameraPositionSettings");
+                _hasSettingsHandle = true;
+                PositionSettings = await _settingsHandle.ToUniTask(cancellationToken: cancellationToken);
 
                 if (PositionSettings == null)
                     throw new InvalidOperationException("Addressable 'CameraPositionSettings' resolved to null.");
 
                 return PositionSettings;
             }
+            catch (OperationCanceledException)
+            {
+                ReleaseSettings();
+                throw;
+            }
             catch (Exception exception)
             {
+                ReleaseSettings();
                 Debug.LogError($"Failed to load CameraPositionSettings: {exception}");
                 throw;
             }
+        }
+
+        public void ReleaseSettings()
+        {
+            PositionSettings = null;
+            if (!_hasSettingsHandle)
+                return;
+            if (_settingsHandle.IsValid())
+                Addressables.Release(_settingsHandle);
+            _hasSettingsHandle = false;
         }
 
         public void ComputeCameraPositionCoordinates(

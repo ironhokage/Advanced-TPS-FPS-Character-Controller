@@ -246,6 +246,81 @@ def validate_script_metadata() -> None:
     )
 
 
+def validate_runtime_source_contracts() -> None:
+    state_machine = read_text("Assets/Player/Scripts/StateMachines/Base/StateMachine.cs")
+    if state_machine is not None:
+        check(
+            state_machine.count("ReferenceEquals(transition.To, CurrentState.State)") >= 2,
+            "State machine skips self-target transitions so landing transitions are not starved",
+            "State machine must skip self-target global and local transitions",
+        )
+
+    input_manager = read_text("Assets/Player/Input/UniversalInputManager.cs")
+    if input_manager is not None:
+        check(
+            "binding.Action.performed -= binding.Performed" in input_manager
+            and "binding.Action.canceled -= binding.Canceled" in input_manager
+            and "UnregisterPlayerInputActions();" in input_manager,
+            "Input action callbacks are unsubscribed during teardown",
+            "Input action callback teardown is incomplete",
+        )
+
+    player_context = read_text("Assets/Player/Scripts/Locomotion/Interface/Context/PlayerContext.cs")
+    if player_context is not None:
+        check(
+            "TryRegister(" in player_context
+            and "Unregister(" in player_context
+            and "ReferenceEquals(_owner, owner)" in player_context,
+            "Static player context enforces a single active owner",
+            "Static player context must enforce owner registration and teardown",
+        )
+
+    camera_dependencies = read_text("Assets/Player/Scripts/Managers/CameraDependencies.cs")
+    if camera_dependencies is not None:
+        check(
+            "context.Token" not in camera_dependencies
+            and "InstantiateAsync(cancellationToken)" in camera_dependencies,
+            "Camera Addressables initialization receives the active cancellation token",
+            "Camera dependency initialization contains stale or missing cancellation-token propagation",
+        )
+
+    addressable_loaders = (
+        "Assets/Player/Scripts/Managers/Movement/PlayerGroundMovementManager.cs",
+        "Assets/Player/Scripts/Managers/Movement/PlayerInAirMovementManager.cs",
+        "Assets/Player/Scripts/Locomotion/Locomotion/PlayerJumpManager.cs",
+        "Assets/Player/Scripts/Camera/Core/CameraInput.cs",
+        "Assets/Player/Scripts/Camera/Core/CameraPositionManager.cs",
+        "Assets/Player/Scripts/Camera/Core/CameraRotation.cs",
+        "Assets/Player/Scripts/Camera/Effects/EffectsManager.cs",
+        "Assets/Player/Scripts/Managers/CameraDependencies.cs",
+    )
+    cancellation_handling_complete = True
+    for loader_path in addressable_loaders:
+        loader_source = read_text(loader_path)
+        if loader_source is None or "catch (OperationCanceledException)" not in loader_source:
+            cancellation_handling_complete = False
+    check(
+        cancellation_handling_complete,
+        "Addressables cancellation releases handles without logging expected teardown as a load failure",
+        "Every Addressables loader must handle OperationCanceledException separately and release its handle",
+    )
+
+    air_settings = read_text("Assets/Player/Scripts/Locomotion/SOs/InAirMovementSettings.cs")
+    air_manager = read_text("Assets/Player/Scripts/Managers/Movement/PlayerInAirMovementManager.cs")
+    movement_dependencies = read_text("Assets/Player/Scripts/Managers/MovementDependencies.cs")
+    if air_settings is not None and air_manager is not None and movement_dependencies is not None:
+        check(
+            "GravityAcceleration" in air_settings
+            and "AirDrag" in air_settings
+            and "Settings.GravityAcceleration" in air_manager
+            and "Settings.AirDrag" in air_manager
+            and "-30.0f" not in movement_dependencies
+            and "0.2f * deltaTime" not in movement_dependencies,
+            "Air gravity and drag are configurable through the in-air settings asset",
+            "Air gravity/drag must use serialized settings instead of hard-coded movement constants",
+        )
+
+
 def validate_ide_hygiene() -> None:
     ide_files = [
         path.relative_to(ROOT).as_posix()
@@ -266,6 +341,7 @@ def main() -> int:
     validate_build_scenes()
     validate_required_tags()
     validate_script_metadata()
+    validate_runtime_source_contracts()
     validate_ide_hygiene()
 
     for item in CHECKS:

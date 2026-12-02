@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using Cysharp.Threading.Tasks;
 using Player.Camera.Effects;
 using Player.Interfaces.Camera.CameraEffects;
@@ -7,11 +8,19 @@ using Player.PlayerSettings.Camera;
 using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
+using UnityEngine.ResourceManagement.AsyncOperations;
 
 namespace Player.Scripts.Camera.Effects
 {
     public class EffectsManager : ICameraEffectsManager
     {
+        private AsyncOperationHandle<CameraZoomSettings> _zoomSettingsHandle;
+        private AsyncOperationHandle<CameraFOVSettings> _fovSettingsHandle;
+        private AsyncOperationHandle<ImmersiveFOVSettings> _immersiveSettingsHandle;
+        private bool _hasZoomSettingsHandle;
+        private bool _hasFovSettingsHandle;
+        private bool _hasImmersiveSettingsHandle;
+
         #region Variables
         public CinemachineCamera VCam { get; set; }
         public Transform CameraTransform { get; set; }
@@ -33,17 +42,26 @@ namespace Player.Scripts.Camera.Effects
         private static float ClampedDeltaTime => PlayerContext.State != null ? PlayerContext.State.ClampedDeltaTime : Time.deltaTime;
         
         #region Instantiate Zoom Settings
-        public async UniTask<CameraZoomSettings> InstantiateAsyncZoomSettings()
+        public async UniTask<CameraZoomSettings> InstantiateAsyncZoomSettings(CancellationToken cancellationToken = default)
         {
             try
             {
-                var fovHandle = Addressables.LoadAssetAsync<CameraZoomSettings>("CameraZoomSettings");
-                _cameraZoom.ZoomSettings = await fovHandle.ToUniTask();
+                _zoomSettingsHandle = Addressables.LoadAssetAsync<CameraZoomSettings>("CameraZoomSettings");
+                _hasZoomSettingsHandle = true;
+                _cameraZoom.ZoomSettings = await _zoomSettingsHandle.ToUniTask(cancellationToken: cancellationToken);
+                if (_cameraZoom.ZoomSettings == null)
+                    throw new InvalidOperationException("Addressable 'CameraZoomSettings' resolved to null.");
                 
                 return _cameraZoom.ZoomSettings;
             }
+            catch (OperationCanceledException)
+            {
+                ReleaseSettings();
+                throw;
+            }
             catch (Exception e)
             {
+                ReleaseSettings();
                 Debug.LogError("Camera zoom settings could not be instantiated: " + e.Message);
                 throw;
             }
@@ -52,17 +70,26 @@ namespace Player.Scripts.Camera.Effects
         #endregion
         
         #region Instantiate Dynamic Camera FOV
-        public async UniTask<CameraFOVSettings> InstantiateAsyncFOVSettings()
+        public async UniTask<CameraFOVSettings> InstantiateAsyncFOVSettings(CancellationToken cancellationToken = default)
         {
             try
             {
-                var fovHandle = Addressables.LoadAssetAsync<CameraFOVSettings>("CameraFOVSettings");
-                _dynamicFOV.CameraFOVSettings = await fovHandle.ToUniTask();
+                _fovSettingsHandle = Addressables.LoadAssetAsync<CameraFOVSettings>("CameraFOVSettings");
+                _hasFovSettingsHandle = true;
+                _dynamicFOV.CameraFOVSettings = await _fovSettingsHandle.ToUniTask(cancellationToken: cancellationToken);
+                if (_dynamicFOV.CameraFOVSettings == null)
+                    throw new InvalidOperationException("Addressable 'CameraFOVSettings' resolved to null.");
                 
                 return _dynamicFOV.CameraFOVSettings;
             }
+            catch (OperationCanceledException)
+            {
+                ReleaseSettings();
+                throw;
+            }
             catch (Exception e)
             {
+                ReleaseSettings();
                 Debug.LogError("Camera fov settings could not be instantiated: " + e.Message);
                 throw;
             }
@@ -70,23 +97,44 @@ namespace Player.Scripts.Camera.Effects
         #endregion
 
         #region Instantiate Immersive FOV
-        public async UniTask<ImmersiveFOVSettings> InstantiateAsyncImmersiveFOVSettings()
+        public async UniTask<ImmersiveFOVSettings> InstantiateAsyncImmersiveFOVSettings(CancellationToken cancellationToken = default)
         {
             try
             {
-                var immersiveHandle = Addressables.LoadAssetAsync<ImmersiveFOVSettings>("ImmersiveFOVSettings");
-                
-                _bodyImmersiveFOV.ImmersiveFOVSettings = await immersiveHandle.ToUniTask();
+                _immersiveSettingsHandle = Addressables.LoadAssetAsync<ImmersiveFOVSettings>("ImmersiveFOVSettings");
+                _hasImmersiveSettingsHandle = true;
+                _bodyImmersiveFOV.ImmersiveFOVSettings = await _immersiveSettingsHandle.ToUniTask(cancellationToken: cancellationToken);
+                if (_bodyImmersiveFOV.ImmersiveFOVSettings == null)
+                    throw new InvalidOperationException("Addressable 'ImmersiveFOVSettings' resolved to null.");
                 return _bodyImmersiveFOV.ImmersiveFOVSettings;
+            }
+            catch (OperationCanceledException)
+            {
+                ReleaseSettings();
+                throw;
             }
             catch (Exception e)
             {
+                ReleaseSettings();
                 Debug.LogError("Immersive FOV settings could not be instantiated: " + e.Message);
                 throw;
             }
         }
         #endregion
-        
+
+        public void ReleaseSettings()
+        {
+            if (_hasZoomSettingsHandle && _zoomSettingsHandle.IsValid()) Addressables.Release(_zoomSettingsHandle);
+            if (_hasFovSettingsHandle && _fovSettingsHandle.IsValid()) Addressables.Release(_fovSettingsHandle);
+            if (_hasImmersiveSettingsHandle && _immersiveSettingsHandle.IsValid()) Addressables.Release(_immersiveSettingsHandle);
+            _hasZoomSettingsHandle = false;
+            _hasFovSettingsHandle = false;
+            _hasImmersiveSettingsHandle = false;
+            _cameraZoom.ZoomSettings = null;
+            _dynamicFOV.CameraFOVSettings = null;
+            _bodyImmersiveFOV.ImmersiveFOVSettings = null;
+        }
+
         #region InitializeMovementDependencies Camera Effects
         public void InitializeEffects()
         {
@@ -129,5 +177,6 @@ namespace Player.Scripts.Camera.Effects
             _dynamicFOV.UpdateCameraFOV(_bodyImmersiveFOV.PitchFactor);
         }
         
+        #endregion
     }
 }

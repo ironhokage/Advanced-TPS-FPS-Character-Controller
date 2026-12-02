@@ -35,16 +35,13 @@ namespace Player.Scripts.Managers
         private float _lastFpsYaw;
         private bool _wasInFps;
 
-        public async UniTask InitializeMovementDependencies(CancellationTokenSource ctx)
+        public async UniTask InitializeMovementDependencies(CancellationToken cancellationToken)
         {
-            if (ctx == null)
-                throw new ArgumentNullException(nameof(ctx));
-
             try
             {
-                await _groundMovementManager.Initialize().AttachExternalCancellation(ctx.Token);
-                await _playerInAirMovementManager.Initialize().AttachExternalCancellation(ctx.Token);
-                await _jumpManager.InitializeJumpSett().AttachExternalCancellation(ctx.Token);
+                await _groundMovementManager.Initialize(cancellationToken);
+                await _playerInAirMovementManager.Initialize(cancellationToken);
+                await _jumpManager.InitializeJumpSett(cancellationToken);
 
                 _jumpManager.Motor = Motor;
                 IsActive = true;
@@ -190,9 +187,10 @@ namespace Player.Scripts.Managers
             }
             else
             {
-                currentVelocity += up * (-30.0f * deltaTime);
-                currentVelocity *= 1f / (1f + 0.2f * deltaTime);
-                _playerInAirMovementManager.HandleInAirMovement(ref currentVelocity, _moveInputVector);
+                _playerInAirMovementManager.HandleInAirMovement(
+                    ref currentVelocity,
+                    _moveInputVector,
+                    deltaTime);
             }
 
             _jumpManager.ApplyJumpForce(ref currentVelocity);

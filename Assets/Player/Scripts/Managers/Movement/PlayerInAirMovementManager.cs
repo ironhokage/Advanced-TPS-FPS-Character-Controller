@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using Cysharp.Threading.Tasks;
 using Player.Interfaces.Movement.Context;
 using Player.Managers.Interfaces;
@@ -37,13 +38,13 @@ namespace Player.Managers.Movement
         private float _maxAirMoveSpeed;
         #endregion
 
-        public async UniTask<InAirMovementSettings> Initialize()
+        public async UniTask<InAirMovementSettings> Initialize(CancellationToken cancellationToken = default)
         {
             try
             {
                 _settingsHandle = Addressables.LoadAssetAsync<InAirMovementSettings>("AirMovementSettings");
                 _hasSettingsHandle = true;
-                Settings = await _settingsHandle.ToUniTask();
+                Settings = await _settingsHandle.ToUniTask(cancellationToken: cancellationToken);
 
                 if (Settings == null)
                     throw new InvalidOperationException("Addressable 'AirMovementSettings' resolved to null.");
@@ -52,6 +53,11 @@ namespace Player.Managers.Movement
                 _maxAirMoveSpeed = Settings.MaxAirMoveSpeed;
 
                 return Settings;
+            }
+            catch (OperationCanceledException)
+            {
+                ReleaseSettings();
+                throw;
             }
             catch(Exception e)
             {
@@ -69,9 +75,17 @@ namespace Player.Managers.Movement
         /// </summary>
         public void HandleInAirMovement(
             ref Vector3 velocity,
-            Vector3 moveInputVector)
+            Vector3 moveInputVector,
+            float deltaTime)
         {
-            // No input means no acceleration
+            if (Settings == null)
+                return;
+
+            var physicsDeltaTime = Mathf.Max(0f, deltaTime);
+            velocity += CharacterUp * (-Mathf.Max(0f, Settings.GravityAcceleration) * physicsDeltaTime);
+            velocity *= 1f / (1f + Mathf.Max(0f, Settings.AirDrag) * physicsDeltaTime);
+
+            // No input means no steering acceleration, but gravity and air drag still apply.
             if (moveInputVector.sqrMagnitude <= 0f)
                 return;
 

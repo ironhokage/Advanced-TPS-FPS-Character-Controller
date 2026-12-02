@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using Cysharp.Threading.Tasks;
 using KinematicCharacterController;
 using Player.Interfaces.Movement;
@@ -64,7 +65,7 @@ namespace Player.Managers.Movement
         #endregion
 
         #region Initialization
-        public async UniTask<MovementSettings> Initialize()
+        public async UniTask<MovementSettings> Initialize(CancellationToken cancellationToken = default)
         {
             _movingPreviousDirection = ForwardBody;
             _previousVelocityDirection = ForwardBody;
@@ -73,13 +74,18 @@ namespace Player.Managers.Movement
             {
                 _settingsHandle = Addressables.LoadAssetAsync<MovementSettings>("MovementSettings");
                 _hasSettingsHandle = true;
-                Settings = await _settingsHandle.ToUniTask();
+                Settings = await _settingsHandle.ToUniTask(cancellationToken: cancellationToken);
 
                 if (Settings == null)
                     throw new InvalidOperationException("Addressable 'MovementSettings' resolved to null.");
 
                 SetupInterfaces();
                 return Settings;
+            }
+            catch (OperationCanceledException)
+            {
+                ReleaseSettings();
+                throw;
             }
             catch (Exception e)
             {

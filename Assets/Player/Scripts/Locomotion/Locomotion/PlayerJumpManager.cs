@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using Cysharp.Threading.Tasks;
 using KinematicCharacterController;
 using Player.Managers.Interfaces;
@@ -24,13 +25,13 @@ namespace Player.Locomotion.Locomotion
 
         public bool CanJump;
 
-        public async UniTask<JumpSettings> InitializeJumpSett()
+        public async UniTask<JumpSettings> InitializeJumpSett(CancellationToken cancellationToken = default)
         {
             try
             {
                 _settingsHandle = Addressables.LoadAssetAsync<JumpSettings>("JumpSettings");
                 _hasSettingsHandle = true;
-                Settings = await _settingsHandle.ToUniTask();
+                Settings = await _settingsHandle.ToUniTask(cancellationToken: cancellationToken);
 
                 if (Settings == null)
                     throw new InvalidOperationException("Addressable 'JumpSettings' resolved to null.");
@@ -38,6 +39,11 @@ namespace Player.Locomotion.Locomotion
                 IsJumpActive = false;
                 _jumpBufferCounter = 0f;
                 return Settings;
+            }
+            catch (OperationCanceledException)
+            {
+                ReleaseSettings();
+                throw;
             }
             catch (Exception exception)
             {

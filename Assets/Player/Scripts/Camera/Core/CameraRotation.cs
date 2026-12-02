@@ -1,14 +1,18 @@
 using System;
+using System.Threading;
 using Cysharp.Threading.Tasks;
 using Player.Camera.Interfaces.CameraCore;
 using Player.Camera.SOs;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
+using UnityEngine.ResourceManagement.AsyncOperations;
 
 namespace Player.Scripts.Camera.Core
 {
     public class CameraRotation : ICameraRotation
     {
+        private AsyncOperationHandle<CameraRotationSettings> _settingsHandle;
+        private bool _hasSettingsHandle;
         #region Fields
         public CameraRotationSettings RotationSettings;
         #endregion
@@ -22,21 +26,39 @@ namespace Player.Scripts.Camera.Core
         
         public Quaternion cameraRotation { get; set; }
 
-        public async UniTask<CameraRotationSettings> InstantiateAsync()
+        public async UniTask<CameraRotationSettings> InstantiateAsync(CancellationToken cancellationToken = default)
         {
             try
             {
-                var handle = Addressables.LoadAssetAsync<CameraRotationSettings>("CameraRotationSettings");
-                
-                RotationSettings = await handle.ToUniTask();
+                _settingsHandle = Addressables.LoadAssetAsync<CameraRotationSettings>("CameraRotationSettings");
+                _hasSettingsHandle = true;
+                RotationSettings = await _settingsHandle.ToUniTask(cancellationToken: cancellationToken);
+                if (RotationSettings == null)
+                    throw new InvalidOperationException("Addressable 'CameraRotationSettings' resolved to null.");
 
                 return RotationSettings;
             }
+            catch (OperationCanceledException)
+            {
+                ReleaseSettings();
+                throw;
+            }
             catch(Exception e)
             {
+                ReleaseSettings();
                 Debug.LogError("Failed to load CameraRotationSettings: " + e.Message);
                 throw;
             }
+        }
+
+        public void ReleaseSettings()
+        {
+            RotationSettings = null;
+            if (!_hasSettingsHandle)
+                return;
+            if (_settingsHandle.IsValid())
+                Addressables.Release(_settingsHandle);
+            _hasSettingsHandle = false;
         }
 
         #region Public Methods

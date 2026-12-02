@@ -38,34 +38,41 @@ namespace Player.Scripts.Managers
         private readonly KCCMovementCharacterController _kccMovementCharacterController = new();
         private readonly MovementDependencies _movementDependency = new();
         private readonly CameraDependencies _cameraDependency = new();
-        private CancellationTokenSource _cts;
         private bool _isInFPS = true;
 
         private void Awake()
         {
-            if (!ValidateDependencies())
+            // Claim the shared context before mutating the motor. This also protects
+            // against duplicate PlayerBrainController components referencing the same KCC motor.
+            if (!SetupInterfaces())
             {
+                Debug.LogError("Only one active PlayerBrainController is supported by the current static movement contexts. Disable the duplicate controller or migrate to instance-scoped contexts.", this);
                 enabled = false;
                 return;
             }
 
-            SetupInterfaces();
+            if (!ValidateDependencies())
+            {
+                PlayerContext.Unregister(this);
+                enabled = false;
+                return;
+            }
 
             _kccMovementCharacterController.AwakeKCCMotor();
-            _cts = new CancellationTokenSource();
 
             _cameraDependency.GetCameraReferences(cameras);
-            InitializeAsync(_cts).Forget();
+            // Tie asynchronous initialization to this component's lifetime.
+            InitializeAsync(destroyCancellationToken).Forget();
         }
 
-        private async UniTask InitializeAsync(CancellationTokenSource context)
+        private async UniTask InitializeAsync(CancellationToken cancellationToken)
         {
             // Camera and movement use separate addressable settings. A missing
             // camera asset should not prevent the character from moving, and
             // vice versa.
             try
             {
-                await _cameraDependency.InitializeCameraDependencies(context);
+                await _cameraDependency.InitializeCameraDependencies(cancellationToken);
             }
             catch (OperationCanceledException)
             {
@@ -78,7 +85,7 @@ namespace Player.Scripts.Managers
 
             try
             {
-                await _movementDependency.InitializeMovementDependencies(context);
+                await _movementDependency.InitializeMovementDependencies(cancellationToken);
             }
             catch (OperationCanceledException)
             {
@@ -135,11 +142,9 @@ namespace Player.Scripts.Managers
             return true;
         }
 
-        private void SetupInterfaces()
+        private bool SetupInterfaces()
         {
-            PlayerContext.Movement = this;
-            PlayerContext.State = this;
-            PlayerContext.Orientation = this;
+            return PlayerContext.TryRegister(this, this, this, this);
         }
 
         private void FixedUpdate()
@@ -198,6 +203,7 @@ namespace Player.Scripts.Managers
                 inputManager.OnCamSwitchTriggered += OnCamSwitchTriggered;
 
             _cameraDependency.CameraSwitcher(_isInFPS);
+            _cameraDependency.SetControllerEnabled(true);
             _movementDependency.EnableDependency();
         }
 
@@ -207,25 +213,15 @@ namespace Player.Scripts.Managers
                 inputManager.OnCamSwitchTriggered -= OnCamSwitchTriggered;
 
             _movementDependency.DisableDependency();
+            _cameraDependency.SetControllerEnabled(false);
         }
 
         private void OnDestroy()
         {
-            if (_cts != null)
-            {
-                _cts.Cancel();
-                _cts.Dispose();
-                _cts = null;
-            }
-
             _movementDependency.Reset();
+            _cameraDependency.ReleaseSettings();
 
-            if (PlayerContext.Movement == this)
-                PlayerContext.Movement = null;
-            if (PlayerContext.State == this)
-                PlayerContext.State = null;
-            if (PlayerContext.Orientation == this)
-                PlayerContext.Orientation = null;
+            PlayerContext.Unregister(this);
         }
 
         #region Character Ground

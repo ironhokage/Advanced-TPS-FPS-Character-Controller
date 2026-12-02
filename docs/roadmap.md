@@ -11,7 +11,7 @@ The goal is to preserve the existing character controller and make it dependable
 - [x] Correct the zero-vector movement fallback.
 - [x] Fix the duplicated right-axis movement diagnostic.
 - [x] Fix the ground-speed soft-clamp interpolation.
-- [x] Make state transitions deterministic.
+- [x] Make state transitions deterministic and skip self-target transitions so global conditions cannot starve local landing transitions.
 - [x] Connect jump/air/landing state paths.
 - [x] Add basic dependency validation and camera null guards.
 - [x] Harden Input Action registration and gamepad classification.
@@ -55,11 +55,14 @@ The goal is to preserve the existing character controller and make it dependable
 
 ### 5. Deeper architecture upgrades
 
-- [ ] Define ownership and release rules for Addressables handles.
+- [x] Move active gravity acceleration and air drag out of hard-coded movement code into serialized `InAirMovementSettings` values.
+
+- [x] Define ownership and release rules for movement and camera Addressables handles; release them on failure, cancellation and controller teardown.
+- [ ] Verify interrupted Addressables loads and teardown behavior in the Unity Editor.
 - [ ] Decide whether the static PlayerContext pattern should remain single-player or become instance-scoped.
 - [ ] Implement coyote time if it remains a desired feature.
 - [ ] Connect dash and crouch only when their intended behavior is designed and tested.
-- [ ] Finish or remove unused physics scaffolding after reviewing intended gravity behavior.
+- [ ] Finish or remove unused `PlayerGravityManager` apex/hang-time scaffolding after deciding whether variable-height jump behavior is wanted.
 - [ ] Finish camera offset/head-bob integration.
 - [ ] Add tests for pure movement math and state-machine transitions.
 
@@ -86,12 +89,14 @@ These are investigation and implementation candidates, not claims that the curre
 
 - [ ] Audit Addressables handle ownership: define who releases each handle, including success, failure, cancellation, disable, and destroy paths.
 - [ ] Review async initialization lifecycle and cancellation. Confirm partially initialized dependencies cannot be used after disable/destroy; add focused tests where practical.
-- [ ] Replace or explicitly document static player contexts if multi-player support is not intended. Avoid silently changing the current single-player assumption.
+- [x] Make the single-player static-context assumption explicit and reject duplicate PlayerBrainController registration; multi-player remains out of scope until contexts are instance-scoped.
 - [ ] Add EditMode tests for pure movement math and settings validation after extracting only logic testable without Unity scene state.
 - [ ] Add PlayMode tests for a small set of stable controller behaviors once a reliable test scene exists.
-- [ ] Validate serialized camera references and camera tags with actionable editor-time diagnostics.
+- [x] Validate camera tag counts at runtime and report missing/duplicate FPS/TPS camera assignments.
+- [x] Restore the cursor's prior state when the controller is disabled or destroyed.
 - [ ] Audit incomplete features (coyote time, dash, crouch, gravity scaffolding, camera smoothing, head bob) and choose per feature: implement, document as unsupported, or remove after reference/asset checks.
-- [ ] Check input event subscriptions and async tasks have symmetrical cleanup across enable/disable/destroy.
+- [x] Retain and unsubscribe Input System action callbacks on destruction; reset input state on disable and active-device removal.
+- [x] Tie async initialization cancellation to the controller's destroy token.
 - [ ] Add a reproducible movement test scene and record baseline settings before tuning behavior.
 - [ ] Review package/editor compatibility and third-party notices before dependency upgrades.
 

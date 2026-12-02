@@ -75,12 +75,20 @@ namespace Player.StateMachines.Base
 
             foreach (var transition in _anyTransitions)
             {
+                // A matching global transition back to the current state must not
+                // prevent state-local transitions (such as landing) from running.
+                if (ReferenceEquals(transition.To, CurrentState.State))
+                    continue;
+
                 if (transition.Condition.Evaluate())
                     return transition;
             }
 
             foreach (var transition in CurrentState.Transitions)
             {
+                if (ReferenceEquals(transition.To, CurrentState.State))
+                    continue;
+
                 if (transition.Condition.Evaluate())
                     return transition;
             }

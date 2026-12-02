@@ -10,9 +10,10 @@ This audit is based on repository source inspection. The Unity Editor and a runn
 | Movement basis | The FPS fallback projected the up vector onto its own plane, producing a zero vector. | Use safe projected forward/right basis vectors and camera-relative fallback. |
 | Ground movement diagnostics | RightDot used ForwardBody, duplicating the forward calculation. | Calculate the right-axis dot product against RightBody. |
 | Speed soft clamp | A negative blend amount below max speed could extrapolate the velocity interpolation. | Apply the soft clamp only when speed is above the configured cap. |
-| State machine | Transition sets used unordered iteration, and jump/air state paths were incomplete in the KCC wrapper. | Make transition evaluation deterministic and wire ground, jump, air and landing state paths. |
+| State machine | Transition evaluation was deterministic, but a satisfied global transition targeting the current state could starve state-local transitions. | Skip self-target transitions so local landing transitions can be evaluated; retain explicit transition priority. |
 | Player setup | Required Inspector references were dereferenced without actionable validation. | Validate the motor, input manager and walk/run settings before initialization. |
 | Camera setup | Missing camera references could lead to null dereferences during update/switch. | Guard camera lookup, switching and update paths; fall back to character forward for movement input. |
+| Camera ownership | Duplicate FPS/TPS tags were silently accepted and the cursor could remain locked after disabling the controller. | Require exactly one camera per tag and restore the cursor state when the controller is disabled or destroyed. |
 | Camera zoom | The initialization check used OR and could enter the block when either required reference was missing. | Require both the virtual camera and settings object. |
 | Zoom / dynamic FOV | The zoom system read back a lens value already modified by dynamic FOV, so the two effects could feed into each other and drift. | Track the zoom/base FOV independently and cache it before applying dynamic modifiers. |
 | Camera switching | Zoom and FOV modules could remain bound to the previously active virtual camera after an FPS/TPS switch. | Rebind the camera effects to the active Cinemachine camera while preserving the base zoom value. |
@@ -22,8 +23,10 @@ This audit is based on repository source inspection. The Unity Editor and a runn
 | Camera pitch soft zone | A serialized soft-zone value of zero could divide by zero in the pitch-resistance calculation. | Clamp the effective soft-zone width to a small positive value. |
 | Jump / air settings | A missing Addressables entry could leave settings null before the movement code used them. | Validate the jump and air-movement settings immediately after loading. |
 | Input actions | Missing action names could be dereferenced during event registration. | Centralize action lookup and report missing actions. |
+| Input callback lifetime | Action callbacks were attached without retaining delegates for teardown. | Retain each action/delegate pair and unsubscribe on destruction; reset device state when the active device is removed. |
 | Gamepad device detection | Gamepad stick input could be classified as buttons, so camera input selection could ignore it. | Classify Gamepad and Joystick devices as joystick input. |
 | Spring integration | Invalid timestep or spring parameters could produce non-finite math results. | Guard invalid timestep, mass and stiffness; reset now returns to StartValue. |
+| Air physics tuning | Gravity and air drag were hard-coded in the movement callback. | Move both values into InAirMovementSettings and apply them in the in-air movement manager, including frames with no steering input. |
 | Lifecycle | Async cancellation and static shared contexts were not consistently cleaned up on teardown. | Cancel in OnDestroy and clear context references owned by this controller. |
 | Repository hygiene | IDE workspace files were checked into the Unity project, including inside Assets. | Remove tracked .idea workspace files and ignore IDE-local metadata. |
 
@@ -31,14 +34,14 @@ This audit is based on repository source inspection. The Unity Editor and a runn
 
 These are not claimed as fixed:
 
-- **Addressables handle lifetime:** the settings loaders call Addressables.LoadAssetAsync; handle ownership/release still needs a consistent lifecycle design. Cancellation of the await does not necessarily mean the underlying Addressables operation was cancelled.
+- **Addressables handle lifetime:** movement and camera settings loaders now retain their Addressables handles, release them on failed or cancelled initialization, and release successful loads during controller teardown. Expected cancellation is handled separately from load failures so normal teardown does not produce false error logs. Cancellation stops the await; it does not guarantee that the underlying Addressables operation itself is cancelled. Interrupted loads and scene teardown still require Unity Editor verification.
 - **Coyote time:** coyote settings assets exist, but the current jump manager primarily implements jump buffering. Verify whether coyote time is actually wired before relying on it.
 - **Dash:** the Input Actions asset has a Dash action and the input manager emits dash events, but dash is not yet connected to the primary movement state graph.
 - **Crouch:** crouch events exist in the input manager, but the current Player action map does not define a Crouch action.
-- **Gravity manager:** PlayerGravityManager appears scaffold-level and is not the active gravity implementation used by the current movement callback.
+- **Gravity manager:** active gravity and air drag are now configurable through InAirMovementSettings and applied by PlayerInAirMovementManager. PlayerGravityManager remains scaffold-level and its apex/hang-time logic is not integrated; do not treat it as an active system.
 - **Camera smoothing setting:** TpsCameraPositionSmoothing is present in CameraPositionSettings; the current camera positioning implementation does not appear to apply it.
 - **Head bob:** the stop-state spring target updates in HeadBobManager are commented out; this effect should be treated as incomplete.
-- **Static contexts:** the shared PlayerContext/GroundMovementContext design assumes one active player. Supporting multiple players requires replacing or scoping these static references.
+- **Static contexts:** the shared PlayerContext/GroundMovementContext design remains single-player. PlayerContext now enforces one active PlayerBrainController owner and refuses a second registration instead of silently replacing the first. Supporting multiple players still requires instance-scoped contexts throughout dependent systems.
 - **Jump state presentation:** jump state hooks currently mainly log enter/exit; animation integration and landing polish remain unfinished.
 - **Input device policy:** the camera handler selects mouse or joystick look. Keyboard does not produce a camera-look vector, which is expected for mouse-look games but should be documented if alternative control schemes are added.
 - **Third-party and package compatibility:** the project uses a fairly recent Unity editor/package set. Upgrade packages separately and test the scene, Addressables, camera and KCC integration after each upgrade.

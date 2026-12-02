@@ -45,7 +45,7 @@ Implements KCC's **ICharacterController** contract and owns the project's moveme
 ### Ground and air movement
 
 - **PlayerGroundMovementManager** handles ground acceleration, direction, slope influence, responsiveness and drag.
-- **PlayerInAirMovementManager** handles steering and horizontal velocity limiting while airborne.
+- **PlayerInAirMovementManager** applies configurable gravity and air drag, then handles airborne steering and horizontal velocity limiting. Gravity magnitude and air drag live in the `InAirMovementSettings` asset so the active physics behavior is tunable without editing code.
 - **PlayerJumpManager** handles jump input, jump buffering and the takeoff velocity.
 
 ### CameraDependencies
@@ -54,7 +54,7 @@ Coordinates camera settings, input, camera rotation/position and camera effects.
 
 ### Shared contexts
 
-**PlayerContext** and **GroundMovementContext** expose the active movement, orientation and diagnostic interfaces to subsystems that need them. Teardown now clears references owned by the controller, but the static pattern still implies one active player context at a time.
+**PlayerContext** and **GroundMovementContext** expose the active movement, orientation and diagnostic interfaces to subsystems that need them. `PlayerContext` now tracks its registering controller and rejects a second active owner; teardown only clears references belonging to that owner. This makes the existing single-player limitation explicit and prevents silent context replacement. Multiple simultaneous players still require instance-scoped contexts throughout the dependent systems.
 
 ## Unity asset organization
 

@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using Cysharp.Threading.Tasks;
 using Player.Camera.Interfaces.CameraCore;
 using Player.Input;
@@ -7,11 +8,14 @@ using Player.Interfaces.Input;
 using Player.PlayerSettings.Camera;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
+using UnityEngine.ResourceManagement.AsyncOperations;
 
 namespace Player.Camera.Core
 {
     public class CameraInput : ICameraInput
     {
+        private AsyncOperationHandle<CameraInputSettings> _settingsHandle;
+        private bool _hasSettingsHandle;
         private CameraInputSettings _inputSettings;
 
         private readonly IMouse _mouse = new MouseInputHandler();
@@ -19,23 +23,40 @@ namespace Player.Camera.Core
 
         public Vector2 FinalInput { get; set; }
 
-        public async UniTask<CameraInputSettings> InstantiateAsync()
+        public async UniTask<CameraInputSettings> InstantiateAsync(CancellationToken cancellationToken = default)
         {
             try
             {
-                var handle = Addressables.LoadAssetAsync<CameraInputSettings>("CameraInputSettings");
-                _inputSettings = await handle.ToUniTask();
+                _settingsHandle = Addressables.LoadAssetAsync<CameraInputSettings>("CameraInputSettings");
+                _hasSettingsHandle = true;
+                _inputSettings = await _settingsHandle.ToUniTask(cancellationToken: cancellationToken);
 
                 if (_inputSettings == null)
                     throw new InvalidOperationException("Addressable 'CameraInputSettings' resolved to null.");
 
                 return _inputSettings;
             }
+            catch (OperationCanceledException)
+            {
+                ReleaseSettings();
+                throw;
+            }
             catch (Exception exception)
             {
+                ReleaseSettings();
                 Debug.LogError("Failed to load CameraInputSettings: " + exception.Message);
                 throw;
             }
+        }
+
+        public void ReleaseSettings()
+        {
+            _inputSettings = null;
+            if (!_hasSettingsHandle)
+                return;
+            if (_settingsHandle.IsValid())
+                Addressables.Release(_settingsHandle);
+            _hasSettingsHandle = false;
         }
 
         public Vector2 InputHandler()

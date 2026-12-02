@@ -15,7 +15,15 @@ namespace Player.Scripts.PlayerSettings.Movement
         [field: SerializeField, Tooltip("How fast the kccMovement stops from a walk while in the air.")] 
         public float AirWalkDecel { get; private set; } = 10.0f;
         
+        [Header("Air Physics")]
+        [field: SerializeField, Tooltip("Magnitude of downward acceleration applied while airborne.")]
+        public float GravityAcceleration { get; private set; } = 30f;
+
+        [field: SerializeField, Tooltip("Air resistance applied to velocity while airborne.")]
+        public float AirDrag { get; private set; } = 0.2f;
+
         [Header("Air Movement Configuration")]
+
         [field: SerializeField, Tooltip("The absolute maximum speed the kccMovement can reach via air steering.")] 
         public float MaxAirMoveSpeed { get; private set; } = 15f;
 
