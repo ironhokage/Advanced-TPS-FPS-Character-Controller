@@ -217,6 +217,15 @@ namespace Player.Scripts.Managers
             _cts.Cancel();
             _cts.Dispose();
             _cts = null;
+
+            _movementDependency.Reset();
+
+            if (PlayerContext.Movement == this)
+                PlayerContext.Movement = null;
+            if (PlayerContext.State == this)
+                PlayerContext.State = null;
+            if (PlayerContext.Orientation == this)
+                PlayerContext.Orientation = null;
         }
 
         #region Character Ground
