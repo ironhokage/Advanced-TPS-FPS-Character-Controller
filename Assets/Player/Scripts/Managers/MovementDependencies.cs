@@ -60,6 +60,7 @@ namespace Player.Scripts.Managers
             {
                 IsActive = false;
                 _jumpManager.CanJump = false;
+                _groundMovementManager.ResetContext();
                 Debug.LogException(e);
                 throw;
             }
