@@ -87,7 +87,7 @@ These are investigation and implementation candidates, not claims that the curre
 
 - [ ] Audit Addressables handle ownership: define who releases each handle, including success, failure, cancellation, disable, and destroy paths.
 - [ ] Review async initialization lifecycle and cancellation. Confirm partially initialized dependencies cannot be used after disable/destroy; add focused tests where practical.
-- [ ] Replace or explicitly document static player contexts if multi-player support is not intended. Avoid silently changing the current single-player assumption.
+- [x] Make the single-player static-context assumption explicit and reject duplicate PlayerBrainController registration; multi-player remains out of scope until contexts are instance-scoped.
 - [ ] Add EditMode tests for pure movement math and settings validation after extracting only logic testable without Unity scene state.
 - [ ] Add PlayMode tests for a small set of stable controller behaviors once a reliable test scene exists.
 - [ ] Validate serialized camera references and camera tags with actionable editor-time diagnostics.

@@ -38,7 +38,7 @@ These are not claimed as fixed:
 - **Gravity manager:** PlayerGravityManager appears scaffold-level and is not the active gravity implementation used by the current movement callback.
 - **Camera smoothing setting:** TpsCameraPositionSmoothing is present in CameraPositionSettings; the current camera positioning implementation does not appear to apply it.
 - **Head bob:** the stop-state spring target updates in HeadBobManager are commented out; this effect should be treated as incomplete.
-- **Static contexts:** the shared PlayerContext/GroundMovementContext design assumes one active player. Supporting multiple players requires replacing or scoping these static references.
+- **Static contexts:** the shared PlayerContext/GroundMovementContext design remains single-player. PlayerContext now enforces one active PlayerBrainController owner and refuses a second registration instead of silently replacing the first. Supporting multiple players still requires instance-scoped contexts throughout dependent systems.
 - **Jump state presentation:** jump state hooks currently mainly log enter/exit; animation integration and landing polish remain unfinished.
 - **Input device policy:** the camera handler selects mouse or joystick look. Keyboard does not produce a camera-look vector, which is expected for mouse-look games but should be documented if alternative control schemes are added.
 - **Third-party and package compatibility:** the project uses a fairly recent Unity editor/package set. Upgrade packages separately and test the scene, Addressables, camera and KCC integration after each upgrade.

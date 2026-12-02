@@ -48,7 +48,12 @@ namespace Player.Scripts.Managers
                 return;
             }
 
-            SetupInterfaces();
+            if (!SetupInterfaces())
+            {
+                Debug.LogError("Only one active PlayerBrainController is supported by the current static movement contexts. Disable the duplicate controller or migrate to instance-scoped contexts.", this);
+                enabled = false;
+                return;
+            }
 
             _kccMovementCharacterController.AwakeKCCMotor();
 
@@ -134,11 +139,9 @@ namespace Player.Scripts.Managers
             return true;
         }
 
-        private void SetupInterfaces()
+        private bool SetupInterfaces()
         {
-            PlayerContext.Movement = this;
-            PlayerContext.State = this;
-            PlayerContext.Orientation = this;
+            return PlayerContext.TryRegister(this, this, this, this);
         }
 
         private void FixedUpdate()
@@ -213,12 +216,7 @@ namespace Player.Scripts.Managers
             _movementDependency.Reset();
             _cameraDependency.ReleaseSettings();
 
-            if (PlayerContext.Movement == this)
-                PlayerContext.Movement = null;
-            if (PlayerContext.State == this)
-                PlayerContext.State = null;
-            if (PlayerContext.Orientation == this)
-                PlayerContext.Orientation = null;
+            PlayerContext.Unregister(this);
         }
 
         #region Character Ground
