@@ -12,13 +12,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${ github.workflow }$-${ github.ref }$
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   validate-project:
-    name: Validate project ($${ matrix.os }$)
-    runs-on: ${ matrix.os }$
+    name: Validate project (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
@@ -40,9 +40,9 @@ jobs:
         run: python scripts/ci/validate_unity_project.py
 
   build-player:
-    name: Build ($${ matrix.target_platform }$)
+    name: Build (${{ matrix.target_platform }})
     needs: validate-project
-    runs-on: ${ matrix.os }$
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
@@ -61,10 +61,10 @@ jobs:
         id: license
         shell: bash
         env:
-          UNITY_LICENSE: ${ secrets.UNITY_LICENSE }$
-          UNITY_EMAIL: ${ secrets.UNITY_EMAIL }$
-          UNITY_PASSWORD: ${ secrets.UNITY_PASSWORD }$
-          UNITY_SERIAL: ${ secrets.UNITY_SERIAL }$
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
         run: |
           if [ -n "$UNITY_LICENSE" ] || { [ -n "$UNITY_EMAIL" ] && [ -n "$UNITY_PASSWORD" ] && [ -n "$UNITY_SERIAL" ]; }; then
             echo "configured=true" >> "$GITHUB_OUTPUT"
@@ -78,29 +78,29 @@ jobs:
         uses: actions/cache@v4
         with:
           path: Library
-          key: UnityLibrary-${ runner.os }$-${ matrix.target_platform }$-${ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }$
+          key: UnityLibrary-${{ runner.os }}-${{ matrix.target_platform }}-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
           restore-keys: |
-            UnityLibrary-${ runner.os }$-${ matrix.target_platform }$-
-            UnityLibrary-${ runner.os }$-
+            UnityLibrary-${{ runner.os }}-${{ matrix.target_platform }}-
+            UnityLibrary-${{ runner.os }}-
 
       - name: Build Unity player
         id: build
         if: steps.license.outputs.configured == 'true'
         uses: game-ci/unity-builder@v4
         env:
-          UNITY_LICENSE: ${ secrets.UNITY_LICENSE }$
-          UNITY_EMAIL: ${ secrets.UNITY_EMAIL }$
-          UNITY_PASSWORD: ${ secrets.UNITY_PASSWORD }$
-          UNITY_SERIAL: ${ secrets.UNITY_SERIAL }$
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
         with:
           unityVersion: auto
-          targetPlatform: ${ matrix.target_platform }$
+          targetPlatform: ${{ matrix.target_platform }}
 
       - name: Upload player build
         if: steps.build.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
-          name: Player-${ matrix.target_platform }$
-          path: build/${ matrix.target_platform }$
+          name: Player-${{ matrix.target_platform }}
+          path: build/${{ matrix.target_platform }}
           if-no-files-found: error
           retention-days: 10
