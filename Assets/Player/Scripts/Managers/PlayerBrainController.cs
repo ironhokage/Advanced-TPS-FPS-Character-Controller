@@ -42,15 +42,18 @@ namespace Player.Scripts.Managers
 
         private void Awake()
         {
-            if (!ValidateDependencies())
+            // Claim the shared context before mutating the motor. This also protects
+            // against duplicate PlayerBrainController components referencing the same KCC motor.
+            if (!SetupInterfaces())
             {
+                Debug.LogError("Only one active PlayerBrainController is supported by the current static movement contexts. Disable the duplicate controller or migrate to instance-scoped contexts.", this);
                 enabled = false;
                 return;
             }
 
-            if (!SetupInterfaces())
+            if (!ValidateDependencies())
             {
-                Debug.LogError("Only one active PlayerBrainController is supported by the current static movement contexts. Disable the duplicate controller or migrate to instance-scoped contexts.", this);
+                PlayerContext.Unregister(this);
                 enabled = false;
                 return;
             }
