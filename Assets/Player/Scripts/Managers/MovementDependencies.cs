@@ -54,6 +54,7 @@ namespace Player.Scripts.Managers
             {
                 IsActive = false;
                 _jumpManager.CanJump = false;
+                _groundMovementManager.ResetContext();
                 throw;
             }
             catch (Exception e)
