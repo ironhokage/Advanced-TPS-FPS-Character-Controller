@@ -31,7 +31,7 @@ The existing **PlayerBrainController + Kinematic Character Controller (KCC)** im
 - Maintaining one primary TPS/FPS character controller.
 - Studying movement, camera behavior, acceleration, slopes, jumping, and spring-based motion.
 - Trying isolated ideas without destabilizing the main controller.
-- Testing gameplay and movement concepts that may later inform other projects, including Lucent.
+- Testing gameplay and movement concepts that may inform other projects.
 - Keeping the project easy to reopen and continue after a break.
 
 This is deliberately not intended to become a giant general-purpose framework just for the sake of abstraction.
