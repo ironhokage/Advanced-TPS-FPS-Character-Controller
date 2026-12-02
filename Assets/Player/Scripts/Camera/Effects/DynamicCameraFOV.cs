@@ -26,6 +26,7 @@ namespace Player.Scripts.Camera.Effects
 
         #region Misc
         private float _clampedDeltaTime;
+        private float _baseFieldOfView;
         private Vector3 _activeOffset;
         private PlayerGroundMovementHelper.SlopeData _playerSlopeFactor;
         #endregion
@@ -58,6 +59,11 @@ namespace Player.Scripts.Camera.Effects
             _currentSpeed = SpeedRatio;
             _playerSlopeFactor = PlayerSlopeData;
             _clampedDeltaTime = delta;
+
+            // Zoom is updated before this method, so the lens currently
+            // contains the clean, unmodified base FOV for this frame.
+            if (_vCam != null)
+                _baseFieldOfView = _vCam.Lens.FieldOfView;
         }
         
         public void UpdateCameraFOV(float value)
@@ -139,12 +145,9 @@ namespace Player.Scripts.Camera.Effects
             var downHillSlopeCurve = CameraFOVSettings.fovDownhillSlopeStateCurve.Evaluate(absoluteFactor);
             var upHillSlopeCurve =  CameraFOVSettings.fovUphillSlopeStateCurve.Evaluate(absoluteFactor);
 
-            var targetCurve = factorSign switch
-            {
-                < 0.15f => upHillSlopeCurve,
-                > 0.15f => downHillSlopeCurve,
-                _ => 1f
-            };
+            var targetCurve = absoluteFactor <= 0.001f
+                ? 1f
+                : factorSign < 0f ? upHillSlopeCurve : downHillSlopeCurve;
             
             FOVSlopeScalingMultiplier = InterpolationHelperFunctions.ValueInterpolation(
                 FOVSlopeScalingMultiplier, 
