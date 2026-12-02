@@ -64,7 +64,10 @@ namespace Player.Scripts.Camera.Effects
         {   
             if(CameraFOVSettings == null || _vCam == null) return;
             
-            var targetFOV = _vCam.Lens.FieldOfView + CameraFOVSettings.MaxPitchFOVOffset * value;
+            var baseFOV = _baseFieldOfView > 0f
+                ? _baseFieldOfView
+                : _vCam.Lens.FieldOfView;
+            var targetFOV = baseFOV + CameraFOVSettings.MaxPitchFOVOffset * value;
             var finalFOV = UpdateFinalFOV(targetFOV);
             
             _vCam.Lens.FieldOfView = CameraFOVSettings ? InterpolationHelperFunctions.ValueInterpolation(_vCam.Lens.FieldOfView,
@@ -76,7 +79,8 @@ namespace Player.Scripts.Camera.Effects
 
         private float UpdateFinalFOV(float baseFOV)
         {
-            if(!CameraFOVSettings.enabled || CameraFOVSettings == null) return baseFOV;
+            if (CameraFOVSettings == null || !CameraFOVSettings.enabled)
+                return baseFOV;
             
             var movementSm = _moveState.UpdateMoveState();
 
