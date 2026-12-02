@@ -1,72 +1,80 @@
-# A Low-Pressure Hobby Year
+# Hobby-Year Plan: A Public Movement Playground
 
-## Priority rule
+## Purpose
+This is a small, approachable Unity character-controller and movement-experiment project for learning, playful prototyping, and community contributions—not a promise to deliver a full game or framework.
 
-**Lucent is the main project.** This Unity controller is a hobby playground for curiosity, movement feel, and occasional fun—not a competing roadmap. If Lucent has a milestone, school is busy, or the Unity project stops being enjoyable, pause it without guilt.
+The existing **PlayerBrainController + Kinematic Character Controller (KCC)** setup is the baseline. Experiments should preserve it unless a deliberate, documented design decision says otherwise.
 
-Aim for one optional session every few weeks, usually **30–90 minutes**. There is no requirement to work on it every week or to finish every idea.
+## A low-pressure year
+These are independent ideas, not a schedule or required checklist. Pick one when you have time and curiosity. A session can be 30–90 minutes; taking a month off is completely fine.
 
-## What to do over the next year
+### Movement feel experiments
+- Compare acceleration, braking, air control, jump buffering, landing response, slope handling, and sprint transitions—one variable at a time.
+- Make a compact greybox test route with flat ground, slopes, steps, ledges, and turns.
+- Try a small traversal mechanic (such as a vault or mantle) as an isolated prototype before considering integration.
+- Compare first-person and third-person behavior, including camera switching and input-device differences.
 
-Pick only the ideas that sound fun. This is a menu, not a checklist.
+### Small playable toys
+- Create one short traversal course using the existing controller.
+- Add an optional time trial, checkpoints, or simple targets if they make testing more fun.
+- Keep it to one scene and one core idea. A complete game, elaborate story, custom editor, or broad framework is out of scope unless the project genuinely grows in that direction.
 
-### Tiny movement experiments
-- Tune one thing at a time: acceleration, deceleration, air steering, jump buffering, landing response, slope handling, sprint transitions, or camera damping.
-- Make a small test route with a ramp, steps, a gap, and a few turns; use it to compare changes.
-- Try a different movement feel for one session, then keep it, revert it, or leave it as an experiment.
-- Add a small interaction only if it naturally fits the controller (for example, a simple mantle/vault prototype); keep it separate until it proves fun and reliable.
+### Learning and investigation
+- Keep concise notes on velocity, acceleration, ground-plane projection, dot products, interpolation, and update order.
+- Draw the flow from input through desired movement, motor, grounding/state, and camera.
+- Use the Unity Profiler to investigate a specific question; record scene, route, settings, and device so results can be repeated.
+- Add small tests for deterministic logic where they provide meaningful confidence.
+- Record what an experiment taught you, including what did not work.
 
-### Camera and feel
-- Explore first-person/third-person transitions, FOV response, camera lag, landing feedback, and head/camera motion.
-- Make a short “feel reference” note from a game or clip: what the motion communicates, not how to copy its implementation.
-- Compare keyboard and gamepad response and note any differences.
+## Human-owned work: keep these decisions and experiences yours
+AI can help explain, brainstorm, draft, or implement a prototype, but it cannot replace the following project work. These are deliberately **manual / human-led tasks**:
 
-### Playable little toys
-- Build a tiny greybox course or movement challenge using the existing controller.
-- Make a short first-person traversal scene with a clear start, route, and finish.
-- Add simple targets, checkpoints, or a timer only if they make testing more enjoyable.
-- Keep scope to one scene and one core idea. No need for a full game, story, inventory, or elaborate art pipeline.
+1. **Choose the feel.** Decide what “responsive,” “weighty,” “forgiving,” or “believable” means for this controller. Select references and explain what you like or dislike about them.
+2. **Playtest in Unity.** Actually move, jump, land, switch cameras, and use different input devices. Judge whether the result feels good; CI and code review cannot answer that.
+3. **Design the experiment.** Write the hypothesis, choose the one variable to change, define the route and success criteria, and decide whether the result is worth keeping.
+4. **Make the keep/revert decision.** AI may propose options, but the project owner decides what belongs in the controller and what stays experimental.
+5. **Own the architecture.** Understand the controller flow and decide whether a change belongs in the motor, input, state, camera, or experiment layer.
+6. **Verify and explain changes.** Read the diff, run it, inspect warnings/errors, and be able to describe the behavior and known limitations before merging.
+7. **Create original test scenarios.** Design useful edge cases and record observed behavior rather than accepting generated test plans without checking them.
+8. **Set project boundaries.** Decide what not to build, when to pause, and whether an experiment is still enjoyable or useful.
+9. **Review community contributions.** Check that a PR fits scope, preserves serialized Unity references, and includes evidence of testing.
 
-### Learning tasks that transfer to Lucent
-- Keep a one-page movement/math notebook: velocity, acceleration, ground-plane projection, dot products, interpolation, and update order.
-- Draw the data flow from input to desired motion, motor movement, grounding/state update, and camera.
-- Capture a repeatable performance baseline and use the Unity Profiler to investigate one specific question.
-- Write tiny tests for deterministic logic when useful; record what the test proves and what it does not.
-- After an experiment, write 3–5 lines: what changed, what you observed, and whether the idea transfers to Lucent. Transfer the concept, not necessarily Unity code.
+These tasks are human-owned because they require taste, accountability, direct experience, and project judgment—not because AI cannot help.
 
-## AI / “vibe coding” rules
+## Responsible AI-assisted prototyping
+AI-generated code is welcome as a learning aid or prototype, not as an unquestioned source of truth.
 
-It is fine to use AI heavily for this hobby project, especially for prototypes and boilerplate. Keep it a learning sandbox rather than blindly accepting generated code:
+- State intended behavior, constraints, and relevant files before requesting code.
+- Prefer small, isolated diffs over broad rewrites.
+- Ask for explanations of unfamiliar APIs, lifecycle behavior, and trade-offs.
+- Review every changed line and test in the Unity Editor.
+- Keep unverified experiments isolated; do not present them as stable features.
+- Do not merge code you cannot explain well enough to debug.
+- Preserve third-party notices and check package/asset licenses before copying or redistributing code or content.
+- Contributors should disclose substantial AI assistance in their PR description when it helps reviewers understand how the change was produced and verified.
 
-1. Describe the behavior and constraints before asking for code.
-2. Ask for a small, isolated change—not a broad rewrite.
-3. Read the diff and ask for explanations of unfamiliar parts.
-4. Run it in the Unity Editor and test the behavior yourself; CI alone does not prove gameplay feels right.
-5. Keep experiments in a separate folder/branch until tested.
-6. If you cannot explain or debug a change, treat it as a prototype: simplify it, ask questions, or revert it.
-7. Do not spend hours polishing AI-generated code just to make the hobby project look professional.
-
-**Suggested division:** use AI as a fast prototyping partner in Unity; for Lucent, write the implementation yourself and use AI for discussion, review, test ideas, and design-document feedback. That preserves Lucent as the place where you deliberately build your own engineering ability.
+AI may accelerate boilerplate and explore alternatives; the developer remains responsible for design, review, testing, and the final decision.
 
 ## Lightweight session template
+- **5 minutes:** write one question and a repeatable test.
+- **20–60 minutes:** make one change or prototype.
+- **10–20 minutes:** test it in Unity and compare against the baseline.
+- **2 minutes:** keep, revert, or park it; record the result.
 
-- **5 min:** choose one question.
-- **20–60 min:** make one experiment.
-- **10–20 min:** playtest, compare, and record observations.
-- **2 min:** keep, revert, or park it.
+A note can be as short as: *Question → change → observed result → decision.*
 
-A useful note can be as short as: *Question → change → observed result → next decision.*
+## Public contribution ideas
+Good first contributions include:
+- Clarifying setup instructions or documenting a reproducible issue.
+- Adding a small test route or test checklist.
+- Improving a focused validation/error message.
+- Adding a narrowly scoped test for pure movement logic.
+- Fixing a specific bug with reproduction steps and Editor verification.
+
+Discuss larger changes in an issue before starting. Avoid unrelated formatting sweeps, asset moves, and architecture rewrites.
 
 ## Year-end success
+Success could mean a more dependable controller, a few fun experiments, a tiny traversal scene, better movement intuition, useful tests or documentation, or simply having enjoyed making something. There is no required release date or feature count.
 
-Success is not “finished a game.” It could be:
-- a controller that feels better,
-- a few fun movement experiments,
-- one tiny traversal scene,
-- better intuition about movement and camera systems,
-- useful notes or profiling habits for Lucent,
-- or simply having enjoyed making something without pressure.
-
-## CI note
-
-The repository's existing Windows/Linux CI validation is a useful basic guardrail. Unity player-build jobs require configured Unity license secrets, and passing CI does **not** replace opening the project, entering Play Mode, and checking movement manually. Keep the existing CI workflow; do not add more automation unless it answers a real recurring need.
+## CI
+The Windows/Linux validation workflow is a basic repository guardrail. Unity player-build jobs require configured Unity license secrets. A green validation run does not prove that the project imports, compiles in the Unity Editor, or feels correct in Play Mode; report exactly what was tested.
