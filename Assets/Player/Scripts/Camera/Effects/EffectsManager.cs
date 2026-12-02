@@ -120,8 +120,6 @@ namespace Player.Scripts.Camera.Effects
             _bodyImmersiveFOV.ImmersiveFOVSettings = null;
         }
 
-        #endregion
-        
         #region InitializeMovementDependencies Camera Effects
         public void InitializeEffects()
         {
