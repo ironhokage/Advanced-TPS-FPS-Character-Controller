@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using Cysharp.Threading.Tasks;
 using KinematicCharacterController;
 using Player.Camera.Core;
@@ -37,19 +38,16 @@ namespace Player.Managers
             ? PlayerContext.Orientation.CharacterUp
             : Vector3.up;
 
-        public async UniTask InitializeCameraDependencies(System.Threading.CancellationTokenSource context)
+        public async UniTask InitializeCameraDependencies(CancellationToken cancellationToken)
         {
-            if (context == null)
-                throw new ArgumentNullException(nameof(context));
-
             try
             {
-                await _cameraInput.InstantiateAsync(context.Token);
+                await _cameraInput.InstantiateAsync(cancellationToken);
                 await _cameraRotation.InstantiateAsync(context.Token);
                 await _cameraPosition.InstantiateAsync(context.Token);
-                await _cameraEffectsManager.InstantiateAsyncZoomSettings(context.Token);
-                await _cameraEffectsManager.InstantiateAsyncFOVSettings(context.Token);
-                await _cameraEffectsManager.InstantiateAsyncImmersiveFOVSettings(context.Token);
+                await _cameraEffectsManager.InstantiateAsyncZoomSettings(cancellationToken);
+                await _cameraEffectsManager.InstantiateAsyncFOVSettings(cancellationToken);
+                await _cameraEffectsManager.InstantiateAsyncImmersiveFOVSettings(cancellationToken);
             }
             catch (Exception exception)
             {

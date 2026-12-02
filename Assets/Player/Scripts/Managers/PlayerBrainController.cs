@@ -38,7 +38,6 @@ namespace Player.Scripts.Managers
         private readonly KCCMovementCharacterController _kccMovementCharacterController = new();
         private readonly MovementDependencies _movementDependency = new();
         private readonly CameraDependencies _cameraDependency = new();
-        private CancellationTokenSource _cts;
         private bool _isInFPS = true;
 
         private void Awake()
@@ -52,20 +51,20 @@ namespace Player.Scripts.Managers
             SetupInterfaces();
 
             _kccMovementCharacterController.AwakeKCCMotor();
-            _cts = new CancellationTokenSource();
 
             _cameraDependency.GetCameraReferences(cameras);
-            InitializeAsync(_cts).Forget();
+            // Tie asynchronous initialization to this component's lifetime.
+            InitializeAsync(destroyCancellationToken).Forget();
         }
 
-        private async UniTask InitializeAsync(CancellationTokenSource context)
+        private async UniTask InitializeAsync(CancellationToken cancellationToken)
         {
             // Camera and movement use separate addressable settings. A missing
             // camera asset should not prevent the character from moving, and
             // vice versa.
             try
             {
-                await _cameraDependency.InitializeCameraDependencies(context);
+                await _cameraDependency.InitializeCameraDependencies(cancellationToken);
             }
             catch (OperationCanceledException)
             {
@@ -78,7 +77,7 @@ namespace Player.Scripts.Managers
 
             try
             {
-                await _movementDependency.InitializeMovementDependencies(context);
+                await _movementDependency.InitializeMovementDependencies(cancellationToken);
             }
             catch (OperationCanceledException)
             {
@@ -211,13 +210,6 @@ namespace Player.Scripts.Managers
 
         private void OnDestroy()
         {
-            if (_cts != null)
-            {
-                _cts.Cancel();
-                _cts.Dispose();
-                _cts = null;
-            }
-
             _movementDependency.Reset();
             _cameraDependency.ReleaseSettings();
 

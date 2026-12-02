@@ -35,16 +35,13 @@ namespace Player.Scripts.Managers
         private float _lastFpsYaw;
         private bool _wasInFps;
 
-        public async UniTask InitializeMovementDependencies(CancellationTokenSource ctx)
+        public async UniTask InitializeMovementDependencies(CancellationToken cancellationToken)
         {
-            if (ctx == null)
-                throw new ArgumentNullException(nameof(ctx));
-
             try
             {
-                await _groundMovementManager.Initialize(ctx.Token);
-                await _playerInAirMovementManager.Initialize(ctx.Token);
-                await _jumpManager.InitializeJumpSett(ctx.Token);
+                await _groundMovementManager.Initialize(cancellationToken);
+                await _playerInAirMovementManager.Initialize(cancellationToken);
+                await _jumpManager.InitializeJumpSett(cancellationToken);
 
                 _jumpManager.Motor = Motor;
                 IsActive = true;
