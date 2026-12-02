@@ -26,7 +26,7 @@ namespace Player.Camera.Effects
         {
             _vCam = vCam;
             
-            if(vCam != null || ZoomSettings != null) 
+            if (vCam != null && ZoomSettings != null) 
                 vCam.Lens.FieldOfView = ZoomSettings.defaultFOV;
         }
         
