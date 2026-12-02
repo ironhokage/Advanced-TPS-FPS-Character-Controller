@@ -62,10 +62,11 @@ namespace Player.Managers
                 return;
             }
 
-            SetCursorState(true);
             _cameraPosition.CharUp = CharacterUp;
             _cameraEffectsManager.InitializeEffects();
             IsCameraActive = true;
+            if (_isControllerEnabled)
+                SetCursorState(true);
         }
 
         public void ReleaseSettings()

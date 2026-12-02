@@ -90,7 +90,8 @@ These are investigation and implementation candidates, not claims that the curre
 - [x] Make the single-player static-context assumption explicit and reject duplicate PlayerBrainController registration; multi-player remains out of scope until contexts are instance-scoped.
 - [ ] Add EditMode tests for pure movement math and settings validation after extracting only logic testable without Unity scene state.
 - [ ] Add PlayMode tests for a small set of stable controller behaviors once a reliable test scene exists.
-- [ ] Validate serialized camera references and camera tags with actionable editor-time diagnostics.
+- [x] Validate camera tag counts at runtime and report missing/duplicate FPS/TPS camera assignments.
+- [x] Restore the cursor's prior state when the controller is disabled or destroyed.
 - [ ] Audit incomplete features (coyote time, dash, crouch, gravity scaffolding, camera smoothing, head bob) and choose per feature: implement, document as unsupported, or remove after reference/asset checks.
 - [x] Retain and unsubscribe Input System action callbacks on destruction; reset input state on disable and active-device removal.
 - [x] Tie async initialization cancellation to the controller's destroy token.

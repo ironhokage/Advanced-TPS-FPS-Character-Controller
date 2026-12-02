@@ -13,6 +13,7 @@ This audit is based on repository source inspection. The Unity Editor and a runn
 | State machine | Transition sets used unordered iteration, and jump/air state paths were incomplete in the KCC wrapper. | Make transition evaluation deterministic and wire ground, jump, air and landing state paths. |
 | Player setup | Required Inspector references were dereferenced without actionable validation. | Validate the motor, input manager and walk/run settings before initialization. |
 | Camera setup | Missing camera references could lead to null dereferences during update/switch. | Guard camera lookup, switching and update paths; fall back to character forward for movement input. |
+| Camera ownership | Duplicate FPS/TPS tags were silently accepted and the cursor could remain locked after disabling the controller. | Require exactly one camera per tag and restore the cursor state when the controller is disabled or destroyed. |
 | Camera zoom | The initialization check used OR and could enter the block when either required reference was missing. | Require both the virtual camera and settings object. |
 | Zoom / dynamic FOV | The zoom system read back a lens value already modified by dynamic FOV, so the two effects could feed into each other and drift. | Track the zoom/base FOV independently and cache it before applying dynamic modifiers. |
 | Camera switching | Zoom and FOV modules could remain bound to the previously active virtual camera after an FPS/TPS switch. | Rebind the camera effects to the active Cinemachine camera while preserving the base zoom value. |

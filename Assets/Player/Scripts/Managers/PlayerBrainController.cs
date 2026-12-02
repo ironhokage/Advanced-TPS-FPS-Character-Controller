@@ -200,6 +200,7 @@ namespace Player.Scripts.Managers
                 inputManager.OnCamSwitchTriggered += OnCamSwitchTriggered;
 
             _cameraDependency.CameraSwitcher(_isInFPS);
+            _cameraDependency.SetControllerEnabled(true);
             _movementDependency.EnableDependency();
         }
 
@@ -209,6 +210,7 @@ namespace Player.Scripts.Managers
                 inputManager.OnCamSwitchTriggered -= OnCamSwitchTriggered;
 
             _movementDependency.DisableDependency();
+            _cameraDependency.SetControllerEnabled(false);
         }
 
         private void OnDestroy()
