@@ -14,6 +14,13 @@ This audit is based on repository source inspection. The Unity Editor and a runn
 | Player setup | Required Inspector references were dereferenced without actionable validation. | Validate the motor, input manager and walk/run settings before initialization. |
 | Camera setup | Missing camera references could lead to null dereferences during update/switch. | Guard camera lookup, switching and update paths; fall back to character forward for movement input. |
 | Camera zoom | The initialization check used OR and could enter the block when either required reference was missing. | Require both the virtual camera and settings object. |
+| Zoom / dynamic FOV | The zoom system read back a lens value already modified by dynamic FOV, so the two effects could feed into each other and drift. | Track the zoom/base FOV independently and cache it before applying dynamic modifiers. |
+| Camera switching | Zoom and FOV modules could remain bound to the previously active virtual camera after an FPS/TPS switch. | Rebind the camera effects to the active Cinemachine camera while preserving the base zoom value. |
+| Immersive camera offset | The immersive effect calculated a final camera position, but the result was not written back to the active virtual camera. | Apply the computed final position after the base camera position is updated. |
+| Neutral-slope FOV | A zero slope factor was treated as downhill because Mathf.Sign(0) returns a positive value. | Use a neutral threshold and only apply uphill/downhill curves when a slope factor exists. |
+| Gamepad sensitivity | A zero delta/sensitivity combination could divide by zero while normalizing the gamepad smoothing curve. | Guard a near-zero maximum input magnitude. |
+| Camera pitch soft zone | A serialized soft-zone value of zero could divide by zero in the pitch-resistance calculation. | Clamp the effective soft-zone width to a small positive value. |
+| Jump / air settings | A missing Addressables entry could leave settings null before the movement code used them. | Validate the jump and air-movement settings immediately after loading. |
 | Input actions | Missing action names could be dereferenced during event registration. | Centralize action lookup and report missing actions. |
 | Gamepad device detection | Gamepad stick input could be classified as buttons, so camera input selection could ignore it. | Classify Gamepad and Joystick devices as joystick input. |
 | Spring integration | Invalid timestep or spring parameters could produce non-finite math results. | Guard invalid timestep, mass and stiffness; reset now returns to StartValue. |
@@ -29,7 +36,6 @@ These are not claimed as fixed:
 - **Dash:** the Input Actions asset has a Dash action and the input manager emits dash events, but dash is not yet connected to the primary movement state graph.
 - **Crouch:** crouch events exist in the input manager, but the current Player action map does not define a Crouch action.
 - **Gravity manager:** PlayerGravityManager appears scaffold-level and is not the active gravity implementation used by the current movement callback.
-- **Camera offset chain:** the immersive FOV effect computes an offset, but verify whether that value reaches the final camera anchor/position in the scene.
 - **Camera smoothing setting:** TpsCameraPositionSmoothing is present in CameraPositionSettings; the current camera positioning implementation does not appear to apply it.
 - **Head bob:** the stop-state spring target updates in HeadBobManager are commented out; this effect should be treated as incomplete.
 - **Static contexts:** the shared PlayerContext/GroundMovementContext design assumes one active player. Supporting multiple players requires replacing or scoping these static references.
