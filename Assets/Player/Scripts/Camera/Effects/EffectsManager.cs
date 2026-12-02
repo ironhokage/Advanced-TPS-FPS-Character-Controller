@@ -90,6 +90,17 @@ namespace Player.Scripts.Camera.Effects
         #region InitializeMovementDependencies Camera Effects
         public void InitializeEffects()
         {
+            if (VCam == null)
+            {
+                Debug.LogWarning("Camera effects cannot initialize because no active Cinemachine camera is assigned.");
+                return;
+            }
+
+            // The immersive FOV effect needs the camera transform; keep this
+            // reference in sync with the currently selected virtual camera.
+            CameraTransform = VCam.transform;
+            AnchorPosition = CameraTransform.position;
+
             _cameraZoom.InitializeFOV(VCam);
             _dynamicFOV.InitializeDynamicFOV(VCam);
             _bodyImmersiveFOV.Initialize(CameraTransform, VCam);
