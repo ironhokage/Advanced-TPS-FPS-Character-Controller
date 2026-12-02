@@ -19,6 +19,7 @@ namespace Player.Scripts.Camera.Effects
         {
             _cameraTransform = cameraTransform;
             _vCam = vCam;
+            _activeOffset = Vector3.zero;
         }
 
         public Vector3 DepthOffsetFOVModifier(float cameraPitch, Vector3 anchorBasePosition, float deltaTime)

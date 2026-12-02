@@ -95,7 +95,7 @@ namespace Player.Scripts.Camera.Core
         {
             var limitMin = Mathf.Min(RotationSettings.FPSMaxUpPitch, RotationSettings.FPSMaxDownPitch); 
             var limitMax = Mathf.Max(RotationSettings.FPSMaxUpPitch, RotationSettings.FPSMaxDownPitch); 
-            var softZone = RotationSettings.SoftZoneDegrees;
+            var softZone = Mathf.Max(0.01f, RotationSettings.SoftZoneDegrees);
 
             var resistanceFactor = 1.0f;
 
@@ -133,7 +133,7 @@ namespace Player.Scripts.Camera.Core
         {
             var limitMin = Mathf.Min(RotationSettings.TPSMaxUpPitch, RotationSettings.TPSMaxDownPitch); 
             var limitMax = Mathf.Max(RotationSettings.TPSMaxUpPitch, RotationSettings.TPSMaxDownPitch); 
-            var softZone = RotationSettings.SoftZoneDegrees;
+            var softZone = Mathf.Max(0.01f, RotationSettings.SoftZoneDegrees);
 
             var resistanceFactor = 1.0f;
 

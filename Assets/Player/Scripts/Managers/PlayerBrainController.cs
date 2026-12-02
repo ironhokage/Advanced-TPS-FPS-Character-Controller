@@ -15,29 +15,27 @@ using UnityEngine;
 
 namespace Player.Scripts.Managers
 {
-    [DefaultExecutionOrder(-60)] 
+    [DefaultExecutionOrder(-60)]
     public class PlayerBrainController : MonoBehaviour, IMovementContext, IOrientationDataProvider, IDataProvider
     {
         [Header("Cinemachine Virtual Cameras")]
-        [Tooltip("The cameras used by the kccMovement")]
+        [Tooltip("Assign one camera tagged FPSVCam and one tagged TPSVCam.")]
         [SerializeField] private List<CinemachineCamera> cameras = new();
-        
+
         [Space(2)]
         [Header("Global input handler")]
-        [Tooltip("Used to provide input and key mappings")]
         [SerializeField] private UniversalInputManager inputManager;
 
         [Space(2)]
         [Header("KCC Motor")]
-        [Tooltip("KCC Motor used for movement")]
         [SerializeField] private KinematicCharacterMotor kccMotor;
-        
+
         [Space(2)]
         [Header("Movement Settings")]
         [SerializeField] private WalkSettings walkSettings;
         [SerializeField] private RunSettings runSettings;
-        
-        private readonly KCCMovementCharacterController kccMovementCharacterController = new();
+
+        private readonly KCCMovementCharacterController _kccMovementCharacterController = new();
         private readonly MovementDependencies _movementDependency = new();
         private readonly CameraDependencies _cameraDependency = new();
         private CancellationTokenSource _cts;
@@ -45,55 +43,98 @@ namespace Player.Scripts.Managers
 
         private void Awake()
         {
-            ValidateDependencies();
+            if (!ValidateDependencies())
+            {
+                enabled = false;
+                return;
+            }
+
             SetupInterfaces();
-            
-            kccMovementCharacterController.AwakeKCCMotor();
+
+            _kccMovementCharacterController.AwakeKCCMotor();
             _cts = new CancellationTokenSource();
-            
+
             _cameraDependency.GetCameraReferences(cameras);
-            InitializeAsync().Forget(); 
+            InitializeAsync(_cts).Forget();
         }
 
-        private async UniTask InitializeAsync()
+        private async UniTask InitializeAsync(CancellationTokenSource context)
         {
+            // Camera and movement use separate addressable settings. A missing
+            // camera asset should not prevent the character from moving, and
+            // vice versa.
             try
             {
-                await _cameraDependency.InitializeCameraDependencies(_cts);
-                await _movementDependency.InitializeMovementDependencies(_cts);
+                await _cameraDependency.InitializeCameraDependencies(context);
             }
             catch (OperationCanceledException)
             {
-                Debug.LogError("Initialization cancelled"); 
+                return;
             }
-            catch (Exception e)
+            catch (Exception exception)
             {
-                Debug.LogError($"Initialization failed: {e}");
+                Debug.LogError($"Camera initialization failed: {exception}", this);
+            }
+
+            try
+            {
+                await _movementDependency.InitializeMovementDependencies(context);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+            catch (Exception exception)
+            {
+                Debug.LogError($"Movement initialization failed: {exception}", this);
             }
         }
-        
-        private void ValidateDependencies()
+
+        private bool ValidateDependencies()
         {
-            if (kccMovementCharacterController != null)
+            var valid = true;
+
+            if (kccMotor == null)
             {
-                kccMotor.CharacterController = kccMovementCharacterController;
-                
-                kccMovementCharacterController.WalkSettings = walkSettings;
-                kccMovementCharacterController.RunSettings = runSettings;
-                kccMovementCharacterController.MovementHandler = _movementDependency;
-                kccMovementCharacterController.Motor = kccMotor;
-                
-                _movementDependency.Motor = Motor;
-                _movementDependency.InputManager = inputManager;
-                
-                _cameraDependency.CharacterMotor = kccMotor;
+                Debug.LogError($"{nameof(PlayerBrainController)} requires a KinematicCharacterMotor reference.", this);
+                valid = false;
             }
-            else
+
+            if (inputManager == null)
             {
-                Debug.LogError("KccMovementCharacterController is null");
+                Debug.LogError($"{nameof(PlayerBrainController)} requires a UniversalInputManager reference.", this);
+                valid = false;
             }
+
+            if (walkSettings == null)
+            {
+                Debug.LogError($"{nameof(PlayerBrainController)} requires WalkSettings.", this);
+                valid = false;
+            }
+
+            if (runSettings == null)
+            {
+                Debug.LogError($"{nameof(PlayerBrainController)} requires RunSettings.", this);
+                valid = false;
+            }
+
+            if (!valid)
+                return false;
+
+            kccMotor.CharacterController = _kccMovementCharacterController;
+
+            _kccMovementCharacterController.WalkSettings = walkSettings;
+            _kccMovementCharacterController.RunSettings = runSettings;
+            _kccMovementCharacterController.MovementHandler = _movementDependency;
+            _kccMovementCharacterController.Motor = kccMotor;
+
+            _movementDependency.Motor = kccMotor;
+            _movementDependency.InputManager = inputManager;
+            _cameraDependency.CharacterMotor = kccMotor;
+
+            return true;
         }
-        
+
         private void SetupInterfaces()
         {
             PlayerContext.Movement = this;
@@ -103,72 +144,117 @@ namespace Player.Scripts.Managers
 
         private void FixedUpdate()
         {
-            kccMovementCharacterController.FixedUpdateKCCMotor();
+            if (kccMotor == null)
+                return;
+
+            _kccMovementCharacterController.FixedUpdateKCCMotor();
         }
 
         private void Update()
         {
+            if (kccMotor == null || inputManager == null)
+                return;
+
             _cameraDependency.UpdateDependency(inputManager, _isInFPS);
             _movementDependency.UpdateRawInput();
-            
-            var cam = _cameraDependency._tpsCamera.transform;
+
+            var tpsCamera = _cameraDependency.TpsCameraTransform;
+            var cameraForward = tpsCamera != null
+                ? tpsCamera.forward
+                : kccMotor.CharacterForward;
 
             _movementDependency.ComputeMovementInput(
-                Motor.CharacterForward, Motor.CharacterRight, Motor.CharacterUp,
-                cam.forward, Vector3.up, 
+                kccMotor.CharacterForward,
+                kccMotor.CharacterRight,
+                kccMotor.CharacterUp,
+                cameraForward,
+                kccMotor.CharacterUp,
                 _isInFPS);
 
             _movementDependency.UpdateCharacterRotation(
-                ClampedDeltaTime, _cameraDependency.TargetYaw, _isInFPS);
+                ClampedDeltaTime,
+                _cameraDependency.TargetYaw,
+                _isInFPS);
 
-            kccMovementCharacterController.UpdateKCCMotor();
+            _kccMovementCharacterController.UpdateKCCMotor();
         }
 
         private void LateUpdate()
         {
+            if (kccMotor == null)
+                return;
+
             _cameraDependency.LateUpdateDependency(_isInFPS);
         }
-        
+
         private void OnCamSwitchTriggered()
         {
             _cameraDependency.OnCamSwitchTriggered(ref _isInFPS);
         }
-        
+
         private void OnEnable()
         {
-            inputManager.OnCamSwitchTriggered += OnCamSwitchTriggered;
+            if (inputManager != null)
+                inputManager.OnCamSwitchTriggered += OnCamSwitchTriggered;
+
             _cameraDependency.CameraSwitcher(_isInFPS);
             _movementDependency.EnableDependency();
         }
 
         private void OnDisable()
         {
-            inputManager.OnCamSwitchTriggered -= OnCamSwitchTriggered;
+            if (inputManager != null)
+                inputManager.OnCamSwitchTriggered -= OnCamSwitchTriggered;
+
             _movementDependency.DisableDependency();
-            
-            _cts?.Cancel();
-            _cts?.Dispose();
         }
 
-        #region Character Ground 
-        public Vector3 GroundNormal => kccMotor.GroundingStatus.GroundNormal;
-        public bool IsStableOnGround => kccMotor.GroundingStatus.IsStableOnGround;
-        public bool FoundAnyGround => kccMotor.GroundingStatus.FoundAnyGround;
-        public Vector3 DownhillDir =>
-            Vector3.ProjectOnPlane(-kccMotor.CharacterUp, kccMotor.GroundingStatus.GroundNormal).normalized;
+        private void OnDestroy()
+        {
+            if (_cts != null)
+            {
+                _cts.Cancel();
+                _cts.Dispose();
+                _cts = null;
+            }
+
+            _movementDependency.Reset();
+
+            if (PlayerContext.Movement == this)
+                PlayerContext.Movement = null;
+            if (PlayerContext.State == this)
+                PlayerContext.State = null;
+            if (PlayerContext.Orientation == this)
+                PlayerContext.Orientation = null;
+        }
+
+        #region Character Ground
+        public Vector3 GroundNormal => kccMotor != null
+            ? kccMotor.GroundingStatus.GroundNormal
+            : Vector3.up;
+
+        public bool IsStableOnGround => kccMotor != null &&
+            kccMotor.GroundingStatus.IsStableOnGround;
+
+        public bool FoundAnyGround => kccMotor != null &&
+            kccMotor.GroundingStatus.FoundAnyGround;
+
+        public Vector3 DownhillDir => kccMotor != null
+            ? Vector3.ProjectOnPlane(-kccMotor.CharacterUp, kccMotor.GroundingStatus.GroundNormal).normalized
+            : Vector3.zero;
         #endregion
-        
+
         #region Character Axes
-        public Vector3 CharacterUp => Motor.CharacterUp;
-        public Vector3 ForwardBody => kccMotor.CharacterForward;
-        public Vector3 RightBody => kccMotor.CharacterRight;
-        public Vector3 UpBody => kccMotor.CharacterUp;
+        public Vector3 CharacterUp => kccMotor != null ? kccMotor.CharacterUp : Vector3.up;
+        public Vector3 ForwardBody => kccMotor != null ? kccMotor.CharacterForward : Vector3.forward;
+        public Vector3 RightBody => kccMotor != null ? kccMotor.CharacterRight : Vector3.right;
+        public Vector3 UpBody => CharacterUp;
         #endregion
 
         #region Misc
         public KinematicCharacterMotor Motor => kccMotor;
-        public StateMachine PlayerState => kccMovementCharacterController.PlayerStateMachine;
-        public float ClampedDeltaTime => Mathf.Min(Time.deltaTime, 0.033f);
+        public StateMachine PlayerState => _kccMovementCharacterController.PlayerStateMachine;
+        public float ClampedDeltaTime => Mathf.Clamp(Time.deltaTime, 0f, 0.033f);
         #endregion
     }
 }

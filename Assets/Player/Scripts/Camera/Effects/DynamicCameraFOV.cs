@@ -26,6 +26,7 @@ namespace Player.Scripts.Camera.Effects
 
         #region Misc
         private float _clampedDeltaTime;
+        private float _baseFieldOfView;
         private Vector3 _activeOffset;
         private PlayerGroundMovementHelper.SlopeData _playerSlopeFactor;
         #endregion
@@ -58,13 +59,21 @@ namespace Player.Scripts.Camera.Effects
             _currentSpeed = SpeedRatio;
             _playerSlopeFactor = PlayerSlopeData;
             _clampedDeltaTime = delta;
+
+            // Zoom is updated before this method, so the lens currently
+            // contains the clean, unmodified base FOV for this frame.
+            if (_vCam != null)
+                _baseFieldOfView = _vCam.Lens.FieldOfView;
         }
         
         public void UpdateCameraFOV(float value)
         {   
             if(CameraFOVSettings == null || _vCam == null) return;
             
-            var targetFOV = _vCam.Lens.FieldOfView + CameraFOVSettings.MaxPitchFOVOffset * value;
+            var baseFOV = _baseFieldOfView > 0f
+                ? _baseFieldOfView
+                : _vCam.Lens.FieldOfView;
+            var targetFOV = baseFOV + CameraFOVSettings.MaxPitchFOVOffset * value;
             var finalFOV = UpdateFinalFOV(targetFOV);
             
             _vCam.Lens.FieldOfView = CameraFOVSettings ? InterpolationHelperFunctions.ValueInterpolation(_vCam.Lens.FieldOfView,
@@ -76,7 +85,8 @@ namespace Player.Scripts.Camera.Effects
 
         private float UpdateFinalFOV(float baseFOV)
         {
-            if(!CameraFOVSettings.enabled || CameraFOVSettings == null) return baseFOV;
+            if (CameraFOVSettings == null || !CameraFOVSettings.enabled)
+                return baseFOV;
             
             var movementSm = _moveState.UpdateMoveState();
 
@@ -135,12 +145,9 @@ namespace Player.Scripts.Camera.Effects
             var downHillSlopeCurve = CameraFOVSettings.fovDownhillSlopeStateCurve.Evaluate(absoluteFactor);
             var upHillSlopeCurve =  CameraFOVSettings.fovUphillSlopeStateCurve.Evaluate(absoluteFactor);
 
-            var targetCurve = factorSign switch
-            {
-                < 0.15f => upHillSlopeCurve,
-                > 0.15f => downHillSlopeCurve,
-                _ => 1f
-            };
+            var targetCurve = absoluteFactor <= 0.001f
+                ? 1f
+                : factorSign < 0f ? upHillSlopeCurve : downHillSlopeCurve;
             
             FOVSlopeScalingMultiplier = InterpolationHelperFunctions.ValueInterpolation(
                 FOVSlopeScalingMultiplier, 

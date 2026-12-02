@@ -30,7 +30,10 @@ namespace Player.Managers.Movement
                 var handle = Addressables.LoadAssetAsync<InAirMovementSettings>("AirMovementSettings");
                 
                 Settings = await handle.ToUniTask();
-                
+
+                if (Settings == null)
+                    throw new InvalidOperationException("Addressable 'AirMovementSettings' resolved to null.");
+
                 _airAccelerationSpeed = Settings.AirAccelerationSpeed;
                 _maxAirMoveSpeed = Settings.MaxAirMoveSpeed;
 
@@ -38,7 +41,7 @@ namespace Player.Managers.Movement
             }
             catch(Exception e)
             {
-                Debug.LogError("Failed to load CameraRotationSettings: " + e.Message);
+                Debug.LogError("Failed to load AirMovementSettings: " + e.Message);
                 throw;
             }
         }

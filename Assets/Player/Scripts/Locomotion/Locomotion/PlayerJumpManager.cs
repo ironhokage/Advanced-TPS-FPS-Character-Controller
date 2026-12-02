@@ -8,73 +8,73 @@ using UnityEngine.AddressableAssets;
 
 namespace Player.Locomotion.Locomotion
 {
+    /// <summary>
+    /// Handles jump input, buffered takeoff and vertical velocity application.
+    /// </summary>
     public class PlayerJumpManager : IJump
     {
-        #region Fields
         public JumpSettings Settings { get; set; }
         public KinematicCharacterMotor Motor { get; set; }
-        
+
         public bool IsJumpActive;
         private float _velocityTakeoff;
-        
         private float _jumpBufferCounter;
-        private IJump _jumpImplementation;
-        public bool CanJump;
-        #endregion
 
-        #region Initialization
+        public bool CanJump;
+
         public async UniTask<JumpSettings> InitializeJumpSett()
         {
             try
             {
                 var handle = Addressables.LoadAssetAsync<JumpSettings>("JumpSettings");
-                
                 Settings = await handle.ToUniTask();
+
+                if (Settings == null)
+                    throw new InvalidOperationException("Addressable 'JumpSettings' resolved to null.");
+
                 IsJumpActive = false;
-                
+                _jumpBufferCounter = 0f;
                 return Settings;
             }
-            catch (Exception e)
+            catch (Exception exception)
             {
-               Debug.LogException(e);
-               throw;
+                Debug.LogException(exception);
+                throw;
             }
         }
-        
-        #endregion
-
-        #region Input Handlers
 
         public void HandleJumpPressed()
         {
-            if(!CanJump) return;
-            
-            if (Motor ==null)
+            if (!CanJump || Settings == null)
+                return;
+
+            if (Motor == null)
             {
                 Debug.LogError($"{nameof(PlayerJumpManager)}.{nameof(HandleJumpPressed)}: Motor is null");
                 return;
             }
-            
+
             if (Motor.GroundingStatus.IsStableOnGround)
             {
                 IsJumpActive = true;
-                _velocityTakeoff = Mathf.Sqrt(2f * Mathf.Abs(Settings.JumpUpSpeed) * Settings.JumpHeight);
+                _velocityTakeoff = CalculateTakeoffSpeed();
             }
             else
             {
-                _jumpBufferCounter = Settings.JumpBufferTime;
+                _jumpBufferCounter = Mathf.Max(0f, Settings.JumpBufferTime);
             }
         }
 
-        public void HandleJumpReleased() { }
-
-        #endregion
-
-        #region Physics & Update Logic
+        public void HandleJumpReleased()
+        {
+            // The current controller uses a fixed-height jump. This hook is kept
+            // for a future variable-height jump implementation.
+        }
 
         public void ApplyJumpForce(ref Vector3 currentVelocity)
         {
-            if (!IsJumpActive) return;
+            if (!IsJumpActive || Motor == null || Settings == null)
+                return;
 
             Motor.ForceUnground(0f);
 
@@ -87,19 +87,24 @@ namespace Player.Locomotion.Locomotion
             _jumpBufferCounter = 0f;
         }
 
-        #endregion
-
-        #region Timers
         public void UpdateJumpBuffer(float delta)
         {
-            _jumpBufferCounter = _jumpBufferCounter >= 0f ? Mathf.Max(0f, _jumpBufferCounter - delta) : 0f;
+            if (Motor == null || Settings == null)
+                return;
+
+            _jumpBufferCounter = Mathf.Max(0f, _jumpBufferCounter - Mathf.Max(0f, delta));
+
             if (_jumpBufferCounter > 0f && Motor.GroundingStatus.IsStableOnGround)
             {
                 IsJumpActive = true;
-                _velocityTakeoff = Mathf.Sqrt(2f * Mathf.Abs(Settings.JumpUpSpeed) * Settings.JumpHeight);
+                _velocityTakeoff = CalculateTakeoffSpeed();
             }
         }
 
-        #endregion
+        private float CalculateTakeoffSpeed()
+        {
+            return Mathf.Sqrt(
+                2f * Mathf.Abs(Settings.JumpUpSpeed) * Mathf.Max(0f, Settings.JumpHeight));
+        }
     }
 }

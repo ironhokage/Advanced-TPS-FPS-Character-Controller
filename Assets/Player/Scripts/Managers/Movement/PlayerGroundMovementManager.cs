@@ -28,12 +28,12 @@ namespace Player.Managers.Movement
         private float _speedRatio;
         private PlayerGroundMovementHelper.SlopeData _slopeModifierData;
         #endregion
-        
+
         #region Movement Methods
         private Vector3 _currentMoveVector;
         private Vector3 _moveDirectionNormalized;
         #endregion
-        
+
         #region Input Methods
         private float _inputMagnitude;
         private float _inputResponse;
@@ -43,7 +43,7 @@ namespace Player.Managers.Movement
         private Vector3 _smoothedInputDirection;
         private Vector3 _inputNorm;
         #endregion
-        
+
         #region Direction Variables
         private float _turn;
         private float _alignment;
@@ -54,7 +54,7 @@ namespace Player.Managers.Movement
         private Vector3 _movingPreviousDirection;
         private Vector3 _previousVelocityDirection;
         #endregion
-        
+
         #region Sub-Managers
         private readonly PlayerSpeedManager _playerSpeedManager = new();
         private readonly PlayerGroundMovementHelper _playerGroundMovementHelper = new();
@@ -62,28 +62,28 @@ namespace Player.Managers.Movement
         #endregion
 
         #region Initialization
-        
         public async UniTask<MovementSettings> Initialize()
         {
             _movingPreviousDirection = ForwardBody;
             _previousVelocityDirection = ForwardBody;
-            
+
             try
             {
                 var handle = Addressables.LoadAssetAsync<MovementSettings>("MovementSettings");
-                
                 Settings = await handle.ToUniTask();
-                
+
+                if (Settings == null)
+                    throw new InvalidOperationException("Addressable 'MovementSettings' resolved to null.");
+
                 SetupInterfaces();
                 return Settings;
             }
-            catch(Exception e)
+            catch (Exception e)
             {
-                Debug.LogError("Failed to load CameraRotationSettings: " + e.Message);
+                Debug.LogError("Failed to load MovementSettings: " + e.Message);
                 throw;
             }
         }
-
         #endregion
 
         private void SetupInterfaces()
@@ -93,60 +93,72 @@ namespace Player.Managers.Movement
             GroundMovementContext.MovementHooks = this;
         }
 
+        public void ResetContext()
+        {
+            if (GroundMovementContext.DirectionHooks == this)
+                GroundMovementContext.DirectionHooks = null;
+
+            if (GroundMovementContext.InputHooks == this)
+                GroundMovementContext.InputHooks = null;
+
+            if (GroundMovementContext.MovementHooks == this)
+                GroundMovementContext.MovementHooks = null;
+        }
+
         #region Main Entry
         public void HandleGroundMovement(ref Vector3 velocity, Vector3 moveInputVector)
         {
-            
-            _speedRatio = velocity.magnitude / Settings.MaxMovementSpeed;
-           
+            if (Settings == null)
+                return;
+
+            _speedRatio = Settings.MaxMovementSpeed > 0.001f
+                ? velocity.magnitude / Settings.MaxMovementSpeed
+                : 0f;
+
             UpdateInputState(moveInputVector);
-            
             ApplyMovement(ref velocity);
 
             if (GroundNormal.sqrMagnitude > 0.001f)
-            {
                 velocity = Motor.GetDirectionTangentToSurface(velocity, GroundNormal) * velocity.magnitude;
-            }
         }
         #endregion
-        
-        #region Private Methods
 
+        #region Private Methods
         private void UpdateInputState(Vector3 moveInputVector)
         {
             var hasValidGround = GroundNormal.sqrMagnitude > 0.001f;
 
             _reorientedInput = moveInputVector.sqrMagnitude > 0.0001f && hasValidGround
-                ? Vector3.ProjectOnPlane(moveInputVector,  GroundNormal)
+                ? Vector3.ProjectOnPlane(moveInputVector, GroundNormal)
                 : Vector3.zero;
-            
-            _currentMoveVector = Vector3.Lerp(_currentMoveVector, moveInputVector, 1f - Mathf.Exp(-Settings.SmoothedMovement * ClampedDeltaTime));
-            
-            if(_currentMoveVector.sqrMagnitude > 0.0001f && hasValidGround)
-            {
-                _smoothedReorientedInput = Vector3.ProjectOnPlane(_currentMoveVector,  GroundNormal);
-            }
+
+            _currentMoveVector = Vector3.Lerp(
+                _currentMoveVector,
+                moveInputVector,
+                1f - Mathf.Exp(-Mathf.Max(0f, Settings.SmoothedMovement) * ClampedDeltaTime));
+
+            if (_currentMoveVector.sqrMagnitude > 0.0001f && hasValidGround)
+                _smoothedReorientedInput = Vector3.ProjectOnPlane(_currentMoveVector, GroundNormal);
+            else if (_currentMoveVector.sqrMagnitude <= 0.0001f)
+                _smoothedReorientedInput = Vector3.zero;
         }
 
         private void ApplyMovement(ref Vector3 velocity)
         {
             InputCalculations();
-
             AlignmentCalculations();
-            
+
             _slopeModifierData = _playerGroundMovementHelper.CalculateSlope(
-                Settings.MaxSlopeAngle, 
-                Settings, velocity);
-            
-            // Determine target speed based on movement settings, slope, etc.
-           var targetSpeed = _playerSpeedManager.ApplyDynamicSpeed(
+                Settings.MaxSlopeAngle,
+                Settings,
+                velocity);
+
+            var targetSpeed = _playerSpeedManager.ApplyDynamicSpeed(
                 Settings,
                 _slopeModifierData,
                 _forwardDot,
-                _playerGroundMovementHelper
-            );
-            
-            // Compute responsiveness factoring in slope, speed, alignment
+                _playerGroundMovementHelper);
+
             var responsiveness = _playerResponsivenessManager.ApplyDynamicResponsiveness(
                 _smoothedInputDirection,
                 _slopeModifierData,
@@ -154,66 +166,80 @@ namespace Player.Managers.Movement
                 Settings,
                 _forwardDot,
                 _alignment,
-                _playerGroundMovementHelper
-            );
-            
-            var dirT = (1f + _alignment) / 2f;
-            
+                _playerGroundMovementHelper);
+
+            var directionT = (1f + _alignment) / 2f;
             var startBoostFactor = Settings.startBoostCurve.Evaluate(_speedRatio);
-            
-            var turnBoostFactor = Settings.turnBoostCurve.Evaluate(dirT);
-            
+            var turnBoostFactor = Settings.turnBoostCurve.Evaluate(directionT);
+
             responsiveness *= turnBoostFactor;
-            
             targetSpeed *= startBoostFactor;
-            
-            var accelLerp = (1f - Mathf.Exp(-responsiveness * Settings.AccelerationSmoothingFactor * ClampedDeltaTime)) * _inputResponse;
-            
-            var speedWeight = Settings.speedWeightCurve.Evaluate(dirT);
+
+            var accelerationBlend = (1f - Mathf.Exp(
+                -Mathf.Max(0f, responsiveness) *
+                Mathf.Max(0f, Settings.AccelerationSmoothingFactor) *
+                ClampedDeltaTime)) * _inputResponse;
+
+            var speedWeight = Settings.speedWeightCurve.Evaluate(directionT);
             var targetVelocity = _smoothedInputDirection * targetSpeed * _inputMagnitude * speedWeight;
-            
-            velocity = Vector3.Lerp(velocity, targetVelocity, accelLerp);
-            
-            _moveDirectionNormalized= velocity.sqrMagnitude > 0.001f 
-                ? velocity.normalized 
+            velocity = Vector3.Lerp(velocity, targetVelocity, accelerationBlend);
+
+            _moveDirectionNormalized = velocity.sqrMagnitude > 0.001f
+                ? velocity.normalized
                 : _smoothedInputDirection.normalized;
-            
+
             TurnCalculations(velocity);
-            
-            // Apply drag when no input
-            var dragLerp = 1f - Mathf.Exp(-Settings.DragValue * ClampedDeltaTime);
+
+            var dragBlend = 1f - Mathf.Exp(-Mathf.Max(0f, Settings.DragValue) * ClampedDeltaTime);
             var dragWeight = 1f - _inputResponse;
-            
-            velocity = Vector3.Lerp(velocity, Vector3.zero, dragLerp * dragWeight);
+            velocity = Vector3.Lerp(velocity, Vector3.zero, dragBlend * dragWeight);
 
             if (_inputMagnitude > 0.001f)
             {
-                _movingPreviousDirection = Vector3.Lerp(_movingPreviousDirection, _inputNorm,
-                    Settings.directionalBlendCurve.Evaluate(Mathf.Clamp(dirT, 0.1f, 1f)) * _inputMagnitude);
+                _movingPreviousDirection = Vector3.Lerp(
+                    _movingPreviousDirection,
+                    _inputNorm,
+                    Settings.directionalBlendCurve.Evaluate(Mathf.Clamp(directionT, 0.1f, 1f)) * _inputMagnitude);
             }
 
-            var guardedVelocity = velocity.sqrMagnitude > 0.0001f ? velocity.normalized : _previousVelocityDirection;
-            
-            _previousVelocityDirection = Vector3.Lerp(_previousVelocityDirection, guardedVelocity,
-                Settings.directionalBlendCurve.Evaluate(Mathf.Clamp(dirT, 0.1f, 1f)) * _speedRatio);
-            
-            var speedWeightTransition = 1f - Mathf.Exp(-Settings.SoftClampPower * (_speedRatio - 1f) * ClampedDeltaTime);
-            var newVelocity = velocity.normalized * Settings.MaxMovementSpeed;
-            
-            velocity = Vector3.Lerp(velocity, newVelocity, speedWeightTransition);
+            var guardedVelocity = velocity.sqrMagnitude > 0.0001f
+                ? velocity.normalized
+                : _previousVelocityDirection;
+
+            _previousVelocityDirection = Vector3.Lerp(
+                _previousVelocityDirection,
+                guardedVelocity,
+                Settings.directionalBlendCurve.Evaluate(Mathf.Clamp(directionT, 0.1f, 1f)) * _speedRatio);
+
+            // Soft-clamping is only meant to act above the configured speed cap.
+            // A negative interpolation weight below the cap extrapolates velocity
+            // and can create an unintended speed increase.
+            var excessSpeedRatio = Mathf.Max(0f, _speedRatio - 1f);
+            var softClampBlend = 1f - Mathf.Exp(
+                -Mathf.Max(0f, Settings.SoftClampPower) *
+                excessSpeedRatio *
+                ClampedDeltaTime);
+
+            if (velocity.sqrMagnitude > 0.0001f && Settings.MaxMovementSpeed > 0f)
+            {
+                var cappedVelocity = velocity.normalized * Settings.MaxMovementSpeed;
+                velocity = Vector3.Lerp(velocity, cappedVelocity, softClampBlend);
+            }
         }
+
         #endregion
 
         #region HelperMethods
         private void InputCalculations()
         {
-            // Compute input magnitude and normalized direction
             _inputMagnitude = Mathf.Clamp01(_reorientedInput.magnitude);
             _inputResponse = Settings.inputResponseCurve.Evaluate(_inputMagnitude);
-            
+
             _inputDirection = _inputMagnitude > 0.001f ? _reorientedInput : Vector3.zero;
-            _smoothedInputDirection = _inputMagnitude > 0.001f ? _smoothedReorientedInput : Vector3.zero;
-            
+            _smoothedInputDirection = _inputMagnitude > 0.001f
+                ? _smoothedReorientedInput
+                : Vector3.zero;
+
             _inputNorm = _smoothedInputDirection.sqrMagnitude > 0.0001f
                 ? _smoothedInputDirection.normalized
                 : ForwardBody;
@@ -222,26 +248,29 @@ namespace Player.Managers.Movement
         private void AlignmentCalculations()
         {
             _forwardDot = Vector3.Dot(_inputNorm, ForwardBody);
-            _rightDot = Vector3.Dot(_inputNorm, ForwardBody);
-            
+            _rightDot = Vector3.Dot(_inputNorm, RightBody);
+
             _localForwardVelocity = Vector3.Dot(_inputDirection.normalized, ForwardBody);
             _localRightVelocity = Vector3.Dot(_inputDirection.normalized, RightBody);
 
             _alignment = _inputDirection.sqrMagnitude > 0.001f
-                ? Vector3.Dot(_movingPreviousDirection, _inputNorm) : 0f;
+                ? Vector3.Dot(_movingPreviousDirection, _inputNorm)
+                : 0f;
         }
 
         private void TurnCalculations(Vector3 velocity)
         {
-            var currentDir = velocity.sqrMagnitude > 0.001f 
-                ? velocity.normalized 
+            var currentDirection = velocity.sqrMagnitude > 0.001f
+                ? velocity.normalized
                 : _previousVelocityDirection;
 
-            var angleDelta = Vector3.SignedAngle(_previousVelocityDirection, currentDir, CharacterUp);
-
+            var angleDelta = Vector3.SignedAngle(_previousVelocityDirection, currentDirection, CharacterUp);
             var turnRate = angleDelta / 180f;
-            
-            _turn = Mathf.Lerp(_turn, turnRate, 1f - Mathf.Exp(-10f * ClampedDeltaTime));
+
+            _turn = Mathf.Lerp(
+                _turn,
+                turnRate,
+                1f - Mathf.Exp(-10f * ClampedDeltaTime));
         }
         #endregion
 

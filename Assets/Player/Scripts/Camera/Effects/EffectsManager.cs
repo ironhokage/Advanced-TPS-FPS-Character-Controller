@@ -90,12 +90,29 @@ namespace Player.Scripts.Camera.Effects
         #region InitializeMovementDependencies Camera Effects
         public void InitializeEffects()
         {
-            _cameraZoom.InitializeFOV(VCam);
-            _dynamicFOV.InitializeDynamicFOV(VCam);
-            _bodyImmersiveFOV.Initialize(CameraTransform, VCam);
+            SetCamera(VCam);
         }
-        #endregion
-        
+
+        /// <summary>
+        /// Rebinds camera effects when switching the active Cinemachine camera.
+        /// Zoom state is preserved by CameraZoom across the rebind.
+        /// </summary>
+        public void SetCamera(CinemachineCamera camera)
+        {
+            VCam = camera;
+            CameraTransform = camera != null ? camera.transform : null;
+            AnchorPosition = CameraTransform != null ? CameraTransform.position : Vector3.zero;
+
+            if (camera == null)
+                return;
+
+            if (_cameraZoom.ZoomSettings != null)
+                _cameraZoom.InitializeFOV(camera);
+
+            _dynamicFOV.InitializeDynamicFOV(camera);
+            _bodyImmersiveFOV.Initialize(CameraTransform, camera);
+        }
+
         // ReSharper disable Unity.PerformanceAnalysis
         public void UpdateEffects()
         {

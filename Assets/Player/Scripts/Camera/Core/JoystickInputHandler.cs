@@ -11,6 +11,9 @@ namespace Player.Camera.Core
         
         public Vector2 JoystickInput(Vector2 input, CameraInputSettings inputSettings)
         {
+            if (inputSettings == null)
+                return Vector2.zero;
+
             float inputStrength;
             Vector2 inputDirection;
             
@@ -36,7 +39,9 @@ namespace Player.Camera.Core
             
             var combinedMagnitude = new Vector2(xAxis, yAxis).magnitude;
             var maxCombinedMagnitude = new Vector2(maxPossibleX, maxPossibleY).magnitude;
-            var normalizedMagnitude = Mathf.Clamp01(combinedMagnitude / maxCombinedMagnitude);
+            var normalizedMagnitude = maxCombinedMagnitude > 0.0001f
+                ? Mathf.Clamp01(combinedMagnitude / maxCombinedMagnitude)
+                : 0f;
             
             var curve = inputSettings.smoothingJoystickCurve.Evaluate(normalizedMagnitude);
 

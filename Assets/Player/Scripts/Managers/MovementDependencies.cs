@@ -12,139 +12,240 @@ using UnityEngine;
 
 namespace Player.Scripts.Managers
 {
-   public class MovementDependencies : IMovementDependency, ICharacterMovementHandler
-{
-    private readonly PlayerRunManager _runManager = new();
-    private readonly PlayerJumpManager _jumpManager = new() { IsJumpActive = false };
-    private readonly PlayerGroundMovementManager _groundMovementManager = new();
-    private readonly PlayerInAirMovementManager _playerInAirMovementManager = new();
-
-    public bool IsRunning => _runManager.IsRunning;
-    public bool IsJumpActive => _jumpManager.IsJumpActive;
-
-    public KinematicCharacterMotor Motor { get; set; }
-    public UniversalInputManager InputManager { get; set; }
-
-    public bool IsActive { get; set; }
-    
-    private Vector2 _rawInput;
-    private Vector3 _moveInputVector;
-
-    public async UniTask InitializeMovementDependencies(CancellationTokenSource ctx)
+    /// <summary>
+    /// Wires the movement subsystems together and translates player input into
+    /// character-relative or camera-relative movement.
+    /// </summary>
+    public class MovementDependencies : IMovementDependency, ICharacterMovementHandler
     {
-        try
-        {
-            await _groundMovementManager.Initialize().AttachExternalCancellation(ctx.Token);
-            await _playerInAirMovementManager.Initialize().AttachExternalCancellation(ctx.Token);
-            await _jumpManager.InitializeJumpSett().AttachExternalCancellation(ctx.Token);
-            
-            _jumpManager.Motor = Motor;
-        }
-        catch (Exception e)
-        {
-            Debug.LogException(e);
-            throw;
-        }
+        private readonly PlayerRunManager _runManager = new();
+        private readonly PlayerJumpManager _jumpManager = new() { IsJumpActive = false };
+        private readonly PlayerGroundMovementManager _groundMovementManager = new();
+        private readonly PlayerInAirMovementManager _playerInAirMovementManager = new();
 
-        IsActive = true;
-        _jumpManager.CanJump = IsActive;
-    }
-    
-    public void UpdateRawInput() => _rawInput = Vector2.ClampMagnitude(InputManager.MoveInput, 1f);
-    
-    public void ComputeMovementInput(
-        Vector3 charForward, Vector3 charRight, Vector3 charUp,
-        Vector3 camForward, Vector3 camUp,
-        bool isInFPS)
-    {
-        // --- FPS: character‑relative ---
-        var charFwd = Vector3.ProjectOnPlane(charForward, charUp).normalized;
-        var charRgt = Vector3.ProjectOnPlane(charRight, charUp).normalized;
-        if (charFwd.sqrMagnitude < 0.001f)
-            charFwd = Vector3.ProjectOnPlane(charUp, charUp).normalized;
-        var charMove = charFwd * _rawInput.y + charRgt * _rawInput.x;
+        public bool IsRunning => _runManager.IsRunning;
+        public bool IsJumpActive => _jumpManager.IsJumpActive;
 
-        // --- TPS: camera‑relative ---
-        var camRotation = Quaternion.LookRotation(camForward, camUp);
-        
-        var camYaw = camRotation.eulerAngles.y;
-        var flatCamRotation = Quaternion.Euler(0f, camYaw, 0f);
-        
-        var tpsFwd = flatCamRotation * Vector3.forward;
-        var tpsRgt = flatCamRotation * Vector3.right;
-        
-        var camMove = tpsFwd * _rawInput.y + tpsRgt * _rawInput.x;
-        
-        _moveInputVector = isInFPS ? charMove : camMove;
-    }
+        public KinematicCharacterMotor Motor { get; set; }
+        public UniversalInputManager InputManager { get; set; }
+        public bool IsActive { get; set; }
 
-    
-    public void UpdateCharacterRotation(float deltaTime, float deltaAngle, bool isInFps)
-    {
-        if (isInFps)
+        private Vector2 _rawInput;
+        private Vector3 _moveInputVector;
+        private float _lastFpsYaw;
+        private bool _wasInFps;
+
+        public async UniTask InitializeMovementDependencies(CancellationTokenSource ctx)
         {
-            Motor.SetRotation(Quaternion.AngleAxis(deltaAngle, Motor.CharacterUp), bypassInterpolation: true);
-            return;
-        }
-        
-        if (!(_moveInputVector.sqrMagnitude > 0.001f)) return;
-        
-        var targetRotation = Quaternion.LookRotation(_moveInputVector, Motor.CharacterUp);
-        var smoothedRotation = Quaternion.Slerp(Motor.TransientRotation, targetRotation, 10f * deltaTime);
-        Motor.SetRotation(smoothedRotation, bypassInterpolation: true);
-    }
-    
-    public void UpdateVelocity(ref Vector3 currentVelocity, bool isStableOnGround, float deltaTime, Vector3 up)
-    {
-        if (!IsActive) return;
-        if (isStableOnGround)
-        {
-            _groundMovementManager.HandleGroundMovement(ref currentVelocity,  _moveInputVector);
-        }
-        else
-        {
-            currentVelocity += up * (-30.0f * deltaTime);
-            currentVelocity *= 1f / (1f + 0.2f * deltaTime);
-            _playerInAirMovementManager.HandleInAirMovement(ref currentVelocity,  _moveInputVector);
+            if (ctx == null)
+                throw new ArgumentNullException(nameof(ctx));
+
+            try
+            {
+                await _groundMovementManager.Initialize().AttachExternalCancellation(ctx.Token);
+                await _playerInAirMovementManager.Initialize().AttachExternalCancellation(ctx.Token);
+                await _jumpManager.InitializeJumpSett().AttachExternalCancellation(ctx.Token);
+
+                _jumpManager.Motor = Motor;
+                IsActive = true;
+                _jumpManager.CanJump = Motor != null;
+            }
+            catch (OperationCanceledException)
+            {
+                IsActive = false;
+                _jumpManager.CanJump = false;
+                _groundMovementManager.ResetContext();
+                throw;
+            }
+            catch (Exception e)
+            {
+                IsActive = false;
+                _jumpManager.CanJump = false;
+                _groundMovementManager.ResetContext();
+                Debug.LogException(e);
+                throw;
+            }
         }
 
-        _jumpManager.ApplyJumpForce(ref currentVelocity);
-    }
+        public void UpdateRawInput()
+        {
+            _rawInput = InputManager != null
+                ? Vector2.ClampMagnitude(InputManager.MoveInput, 1f)
+                : Vector2.zero;
+        }
 
-    public void BeforeCharacterUpdate(float deltaTime)
-    {
-        if (!IsActive) return;
-        _jumpManager.UpdateJumpBuffer(deltaTime);
-    }
+        public void ComputeMovementInput(
+            Vector3 charForward,
+            Vector3 charRight,
+            Vector3 charUp,
+            Vector3 camForward,
+            Vector3 camUp,
+            bool isInFPS)
+        {
+            var up = charUp.sqrMagnitude > 0.0001f
+                ? charUp.normalized
+                : (camUp.sqrMagnitude > 0.0001f ? camUp.normalized : Vector3.up);
 
-    public void EnableDependency()
-    {
-        InputManager.OnJumpTriggered += _jumpManager.HandleJumpPressed;
-        InputManager.OnJumpReleased += _jumpManager.HandleJumpReleased;
-        
-        InputManager.OnRunStarted += OnRunStarted;
-        InputManager.OnRunStopped += _runManager.HandleRunReleased;
-    }
+            var characterForward = Vector3.ProjectOnPlane(charForward, up);
+            if (characterForward.sqrMagnitude < 0.0001f)
+                characterForward = Vector3.ProjectOnPlane(Vector3.forward, up);
+            if (characterForward.sqrMagnitude < 0.0001f)
+                characterForward = Vector3.ProjectOnPlane(Vector3.right, up);
+            characterForward.Normalize();
 
-    public void DisableDependency()
-    {
-        InputManager.OnJumpTriggered -= _jumpManager.HandleJumpPressed;
-        InputManager.OnJumpReleased -= _jumpManager.HandleJumpReleased;
-        
-        InputManager.OnRunStarted -= OnRunStarted;
-        InputManager.OnRunStopped -= _runManager.HandleRunReleased;
-    }
+            var characterRight = Vector3.ProjectOnPlane(charRight, up);
+            if (characterRight.sqrMagnitude < 0.0001f)
+                characterRight = Vector3.Cross(up, characterForward);
+            characterRight.Normalize();
 
-    private void OnRunStarted()
-    {
-        if (!IsActive) return;
-        _runManager.HandleRunPressed(_rawInput.y);
-    }
+            if (charRight.sqrMagnitude > 0.0001f &&
+                Vector3.Dot(characterRight, charRight) < 0f)
+            {
+                characterRight = -characterRight;
+            }
 
-    public MovementSettings MovementSettings
-    {
-        get => _groundMovementManager.Settings;
-        set => _groundMovementManager.Settings = value;
+            var cameraForward = Vector3.ProjectOnPlane(camForward, up);
+            if (cameraForward.sqrMagnitude < 0.0001f)
+                cameraForward = characterForward;
+            cameraForward.Normalize();
+
+            var cameraRight = Vector3.Cross(up, cameraForward).normalized;
+            if (cameraRight.sqrMagnitude < 0.0001f)
+                cameraRight = characterRight;
+
+            var characterMove = characterForward * _rawInput.y + characterRight * _rawInput.x;
+            var cameraMove = cameraForward * _rawInput.y + cameraRight * _rawInput.x;
+
+            _moveInputVector = Vector3.ClampMagnitude(
+                isInFPS ? characterMove : cameraMove,
+                1f);
+        }
+
+        /// <summary>
+        /// In first person, deltaAngle is the camera's absolute target yaw.
+        /// Apply only the change since the previous frame; applying the absolute
+        /// yaw every frame compounds rotation and causes continuous drift.
+        /// </summary>
+        public void UpdateCharacterRotation(float deltaTime, float deltaAngle, bool isInFps)
+        {
+            if (Motor == null)
+                return;
+
+            if (isInFps)
+            {
+                // Establish a baseline on entering FPS so switching camera modes
+                // does not cause a sudden rotation jump.
+                if (!_wasInFps)
+                {
+                    _lastFpsYaw = deltaAngle;
+                    _wasInFps = true;
+                    return;
+                }
+
+                var yawDelta = Mathf.DeltaAngle(_lastFpsYaw, deltaAngle);
+                _lastFpsYaw = deltaAngle;
+
+                if (Mathf.Abs(yawDelta) > 0.0001f)
+                {
+                    var yawRotation = Quaternion.AngleAxis(yawDelta, Motor.CharacterUp);
+                    Motor.SetRotation(
+                        yawRotation * Motor.TransientRotation,
+                        bypassInterpolation: true);
+                }
+
+                return;
+            }
+
+            _wasInFps = false;
+
+            if (_moveInputVector.sqrMagnitude <= 0.001f || deltaTime <= 0f)
+                return;
+
+            var targetRotation = Quaternion.LookRotation(_moveInputVector, Motor.CharacterUp);
+            var blend = 1f - Mathf.Exp(-10f * deltaTime);
+            var smoothedRotation = Quaternion.Slerp(
+                Motor.TransientRotation,
+                targetRotation,
+                blend);
+
+            Motor.SetRotation(smoothedRotation, bypassInterpolation: true);
+        }
+
+        public void UpdateVelocity(
+            ref Vector3 currentVelocity,
+            bool isStableOnGround,
+            float deltaTime,
+            Vector3 up)
+        {
+            if (!IsActive)
+                return;
+
+            if (isStableOnGround)
+            {
+                _groundMovementManager.HandleGroundMovement(ref currentVelocity, _moveInputVector);
+            }
+            else
+            {
+                currentVelocity += up * (-30.0f * deltaTime);
+                currentVelocity *= 1f / (1f + 0.2f * deltaTime);
+                _playerInAirMovementManager.HandleInAirMovement(ref currentVelocity, _moveInputVector);
+            }
+
+            _jumpManager.ApplyJumpForce(ref currentVelocity);
+        }
+
+        public void BeforeCharacterUpdate(float deltaTime)
+        {
+            if (!IsActive)
+                return;
+
+            _jumpManager.UpdateJumpBuffer(deltaTime);
+        }
+
+        public void EnableDependency()
+        {
+            if (InputManager == null)
+                return;
+
+            InputManager.OnJumpTriggered += _jumpManager.HandleJumpPressed;
+            InputManager.OnJumpReleased += _jumpManager.HandleJumpReleased;
+            InputManager.OnRunStarted += OnRunStarted;
+            InputManager.OnRunStopped += _runManager.HandleRunReleased;
+        }
+
+        public void DisableDependency()
+        {
+            if (InputManager != null)
+            {
+                InputManager.OnJumpTriggered -= _jumpManager.HandleJumpPressed;
+                InputManager.OnJumpReleased -= _jumpManager.HandleJumpReleased;
+                InputManager.OnRunStarted -= OnRunStarted;
+                InputManager.OnRunStopped -= _runManager.HandleRunReleased;
+            }
+
+            _runManager.HandleRunReleased();
+        }
+
+        public void Reset()
+        {
+            DisableDependency();
+            IsActive = false;
+            _jumpManager.CanJump = false;
+            _groundMovementManager.ResetContext();
+        }
+
+        private void OnRunStarted()
+        {
+            if (!IsActive)
+                return;
+
+            _runManager.HandleRunPressed(_rawInput.y);
+        }
+
+        public MovementSettings MovementSettings
+        {
+            get => _groundMovementManager.Settings;
+            set => _groundMovementManager.Settings = value;
+        }
     }
-}
 }
