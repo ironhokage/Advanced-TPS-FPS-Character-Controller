@@ -22,6 +22,7 @@ This audit is based on repository source inspection. The Unity Editor and a runn
 | Camera pitch soft zone | A serialized soft-zone value of zero could divide by zero in the pitch-resistance calculation. | Clamp the effective soft-zone width to a small positive value. |
 | Jump / air settings | A missing Addressables entry could leave settings null before the movement code used them. | Validate the jump and air-movement settings immediately after loading. |
 | Input actions | Missing action names could be dereferenced during event registration. | Centralize action lookup and report missing actions. |
+| Input callback lifetime | Action callbacks were attached without retaining delegates for teardown. | Retain each action/delegate pair and unsubscribe on destruction; reset device state when the active device is removed. |
 | Gamepad device detection | Gamepad stick input could be classified as buttons, so camera input selection could ignore it. | Classify Gamepad and Joystick devices as joystick input. |
 | Spring integration | Invalid timestep or spring parameters could produce non-finite math results. | Guard invalid timestep, mass and stiffness; reset now returns to StartValue. |
 | Lifecycle | Async cancellation and static shared contexts were not consistently cleaned up on teardown. | Cancel in OnDestroy and clear context references owned by this controller. |

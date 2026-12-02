@@ -92,7 +92,8 @@ These are investigation and implementation candidates, not claims that the curre
 - [ ] Add PlayMode tests for a small set of stable controller behaviors once a reliable test scene exists.
 - [ ] Validate serialized camera references and camera tags with actionable editor-time diagnostics.
 - [ ] Audit incomplete features (coyote time, dash, crouch, gravity scaffolding, camera smoothing, head bob) and choose per feature: implement, document as unsupported, or remove after reference/asset checks.
-- [ ] Check input event subscriptions and async tasks have symmetrical cleanup across enable/disable/destroy.
+- [x] Retain and unsubscribe Input System action callbacks on destruction; reset input state on disable and active-device removal.
+- [x] Tie async initialization cancellation to the controller's destroy token.
 - [ ] Add a reproducible movement test scene and record baseline settings before tuning behavior.
 - [ ] Review package/editor compatibility and third-party notices before dependency upgrades.
 

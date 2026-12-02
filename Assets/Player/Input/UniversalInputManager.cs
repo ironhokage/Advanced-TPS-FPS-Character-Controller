@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -24,6 +25,15 @@ namespace Player.Input
         }
 
         private InputActionMap _playerMap;
+        private InputDevice _lastInputDevice;
+        private readonly List<ActionBinding> _registeredBindings = new();
+
+        private sealed class ActionBinding
+        {
+            public InputAction Action;
+            public Action<InputAction.CallbackContext> Performed;
+            public Action<InputAction.CallbackContext> Canceled;
+        }
 
         public event Action OnJumpTriggered;
         public event Action OnJumpReleased;
@@ -197,6 +207,13 @@ namespace Player.Input
 
             if (canceled != null)
                 action.canceled += canceled;
+
+            _registeredBindings.Add(new ActionBinding
+            {
+                Action = action,
+                Performed = performed,
+                Canceled = canceled
+            });
         }
 
         private void DetectInputDevice(InputAction.CallbackContext context)
@@ -205,6 +222,7 @@ namespace Player.Input
             if (device == null)
                 return;
 
+            _lastInputDevice = device;
             CurrentInputType = device switch
             {
                 Mouse => TypeOfInput.Mouse,
@@ -222,6 +240,15 @@ namespace Player.Input
         {
             if (change != InputDeviceChange.Added && change != InputDeviceChange.Removed)
                 return;
+
+            if (change == InputDeviceChange.Removed && ReferenceEquals(device, _lastInputDevice))
+            {
+                _lastInputDevice = null;
+                CurrentInputType = TypeOfInput.None;
+                MoveInput = Vector2.zero;
+                CameraLookInput = Vector2.zero;
+                ZoomInput = Vector2.zero;
+            }
 
             if (debugInputs)
                 Debug.Log($"Device '{device}' was {change}");
@@ -241,12 +268,35 @@ namespace Player.Input
             MoveInput = Vector2.zero;
             CameraLookInput = Vector2.zero;
             ZoomInput = Vector2.zero;
+            if (Instance == this)
+                CurrentInputType = TypeOfInput.None;
         }
 
         private void OnDestroy()
         {
+            UnregisterPlayerInputActions();
             if (Instance == this)
+            {
                 Instance = null;
+                CurrentInputType = TypeOfInput.None;
+            }
+        }
+
+        private void UnregisterPlayerInputActions()
+        {
+            foreach (var binding in _registeredBindings)
+            {
+                if (binding.Action == null)
+                    continue;
+
+                if (binding.Performed != null)
+                    binding.Action.performed -= binding.Performed;
+
+                if (binding.Canceled != null)
+                    binding.Action.canceled -= binding.Canceled;
+            }
+
+            _registeredBindings.Clear();
         }
 
         private void LogInput(string message)
