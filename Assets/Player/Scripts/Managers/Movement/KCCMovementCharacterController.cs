@@ -100,8 +100,11 @@ namespace Player.Managers.Movement
         #endregion
 
         #region State Machine Helpers
-        private void At(IState from, IState to, IPredicate condition) => PlayerStateMachine.AddTransition(from, to, condition);
-        private void Any(IState to, IPredicate condition) => PlayerStateMachine.AddAnyTransition(to, condition);
+        private void At(IState from, IState to, System.Func<bool> condition) =>
+            PlayerStateMachine.AddTransition(from, to, new FuncPredicate(condition));
+
+        private void Any(IState to, System.Func<bool> condition) =>
+            PlayerStateMachine.AddAnyTransition(to, new FuncPredicate(condition));
         #endregion
 
         #region ICharacterController Implementation
