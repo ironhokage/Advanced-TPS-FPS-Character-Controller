@@ -14,6 +14,8 @@ namespace Player.Locomotion.Locomotion
     public class PlayerJumpManager : IJump
     {
         public JumpSettings Settings { get; set; }
+        private UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationHandle<JumpSettings> _settingsHandle;
+        private bool _hasSettingsHandle;
         public KinematicCharacterMotor Motor { get; set; }
 
         public bool IsJumpActive;
@@ -26,8 +28,9 @@ namespace Player.Locomotion.Locomotion
         {
             try
             {
-                var handle = Addressables.LoadAssetAsync<JumpSettings>("JumpSettings");
-                Settings = await handle.ToUniTask();
+                _settingsHandle = Addressables.LoadAssetAsync<JumpSettings>("JumpSettings");
+                _hasSettingsHandle = true;
+                Settings = await _settingsHandle.ToUniTask();
 
                 if (Settings == null)
                     throw new InvalidOperationException("Addressable 'JumpSettings' resolved to null.");
@@ -38,9 +41,26 @@ namespace Player.Locomotion.Locomotion
             }
             catch (Exception exception)
             {
+                ReleaseSettings();
                 Debug.LogException(exception);
                 throw;
             }
+        }
+
+        public void ReleaseSettings()
+        {
+            Settings = null;
+            CanJump = false;
+            IsJumpActive = false;
+            _jumpBufferCounter = 0f;
+
+            if (!_hasSettingsHandle)
+                return;
+
+            if (_settingsHandle.IsValid())
+                Addressables.Release(_settingsHandle);
+
+            _hasSettingsHandle = false;
         }
 
         public void HandleJumpPressed()
