@@ -30,7 +30,10 @@ namespace Player.Managers.Movement
                 var handle = Addressables.LoadAssetAsync<InAirMovementSettings>("AirMovementSettings");
                 
                 Settings = await handle.ToUniTask();
-                
+
+                if (Settings == null)
+                    throw new InvalidOperationException("Addressable 'AirMovementSettings' resolved to null.");
+
                 _airAccelerationSpeed = Settings.AirAccelerationSpeed;
                 _maxAirMoveSpeed = Settings.MaxAirMoveSpeed;
 
