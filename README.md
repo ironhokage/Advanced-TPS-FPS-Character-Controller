@@ -1,270 +1,191 @@
-# Advanced TPS-FPS Character Controller
+# Advanced TPS / FPS Character Controller
 
-A modular and extensible **Third-Person / First-Person Character Controller for Unity**, built with a systems-oriented architecture that separates input, locomotion, camera, physics, state management, events, procedural motion, visuals, and supporting systems.
+A Unity character-controller project focused on responsive first-person and third-person movement, modular gameplay systems, and hands-on movement experiments.
 
-This project was started as part of https://echo-school.ro/event/programming-with-c-based-languages/
+The existing **PlayerBrainController + Kinematic Character Controller (KCC)** implementation remains the primary controller. The project is being improved around that architecture rather than replaced with a different controller.
 
-**Dependencies:**
-  - This project is built using the [Kinematic Character Controller](https://assetstore.unity.com/packages/tools/physics/kinematic-character-controller-99131) asset from the Unity Asset Store.
-  - It also has the [Juicy Springs from LlamaAcademy](https://github.com/llamacademy/juicy-springs).
+> **Project status:** active personal/learning project. Some systems are implemented, some are experimental, and runtime behavior still needs to be verified in the Unity Editor. See [the audit](docs/bug-audit.md) and [roadmap](docs/roadmap.md).
 
-The goal of this project is to provide a flexible foundation for building responsive and maintainable character controllers without relying on a single monolithic script.
+## What this project is for
 
----
+- Maintaining one primary TPS/FPS character controller.
+- Studying movement, camera behavior, acceleration, slopes, jumping, and spring-based motion.
+- Trying isolated ideas without destabilizing the main controller.
+- Testing gameplay and movement concepts that may later inform other projects, including Lucent.
+- Keeping the project easy to reopen and continue after a break.
 
-## Overview
+This is deliberately not intended to become a giant general-purpose framework just for the sake of abstraction.
 
-The controller is divided into independent systems that work together to create the complete character experience:
+## Current implementation
 
-* **Camera** — camera and perspective-related systems
-* **Locomotion** — character movement and locomotion logic
-* **Physics** — physics-related character behavior
-* **State Machines** — state-driven character behavior and transitions
-* **Input** — player input and input abstraction
-* **Events** — event-based communication between systems
-* **Spring** — reusable spring-based smoothing and procedural motion
-* **Managers** — higher-level system coordination
-* **Visuals** — visual and presentation-related systems
-* **Utilities** — reusable helper functionality
-* **Prefabs** — reusable Unity prefab configurations
-* **Scripts** — supporting/core implementation
-* **Testing Scripts** — development and testing functionality
+The repository contains systems for:
 
-This structure keeps individual systems focused and makes the controller easier to extend as the project grows.
+| System | Current implementation |
+| --- | --- |
+| Character motor | Kinematic Character Controller |
+| Main orchestration | **PlayerBrainController** |
+| Input | Unity Input System via **UniversalInputManager** |
+| Perspective | Separate Cinemachine FPS and TPS virtual cameras |
+| Ground locomotion | Configurable walk/run settings, acceleration, deceleration, slope and direction factors |
+| Air movement | Air steering and velocity limiting |
+| Jumping | Jump input, jump buffering and takeoff velocity |
+| State machine | Idle, walk, run, jump and in-air states |
+| Camera | Rotation, position, zoom, dynamic FOV and procedural effects |
+| Spring utilities | Float, Vector2 and Vector3 spring implementations |
+| Experiments | Optional movement diagnostics and a place for isolated prototypes |
 
----
+These are code-level observations, not a claim that every feature has passed a complete playtest. Validate the controller with the checklist in [the roadmap](docs/roadmap.md).
 
-The controller is intentionally structured around **composition and separation of concerns** rather than putting every behavior into one controller component.
+## Requirements
 
----
+- **Unity Editor:** **6000.5.3f1** (the version recorded by this repository).
+- Unity packages are declared in **Packages/manifest.json**.
+- The Kinematic Character Controller source is present under **Assets/KinematicCharacterController**.
+- The project uses UniTask, Addressables, Cinemachine 3, the Input System and HDRP.
+- Git LFS is not currently configured through a repository .gitattributes file.
 
-## Features
+Open the repository root as the Unity project. Allow the Package Manager to resolve dependencies before opening the main scene.
 
-### TPS / FPS Foundation
+### Important dependency and licensing note
 
-Designed around the needs of both third-person and first-person gameplay.
+The repository currently has no root LICENSE file. Do not assume the whole project is open-source or that third-party assets can be redistributed. The KCC asset, packages, models, textures and spring code may have separate terms. The spring implementation includes its upstream MIT attribution in the source file; keep that notice when modifying or copying it.
 
-The camera, locomotion, physics, state, and visual layers are separated so that perspective-specific behavior can be developed without tightly coupling it to the entire character system.
+## Open and run
 
-### Modular Locomotion
+1. Clone the repository.
+2. Open the project root in Unity Hub using Unity **6000.5.3f1**.
+3. Let Unity resolve the packages in **Packages/manifest.json**.
+4. Open **Assets/OutdoorsScene.unity** (it is currently the enabled scene in Build Settings).
+5. Check the player prefab/scene object has its serialized references assigned:
+   - KCC motor
+   - Universal input manager
+   - Walk and Run settings
+   - FPS and TPS Cinemachine cameras tagged **FPSVCam** and **TPSVCam**
+   - Required Addressables settings and entries
+6. Enter Play Mode and test the controls below.
 
-Character movement is isolated into its own module, providing a dedicated layer for movement behavior and making it easier to expand the controller with additional movement systems.
+If the scene does not run as expected, start with the Console errors and the [known issues](docs/bug-audit.md). The repository is not yet a plug-and-play Unity package.
 
-### State Machine Architecture
+## Controls
 
-Character behavior is organized around explicit states rather than one large collection of conditional checks.
+These are the bindings currently stored in **Assets/Player/Input/UniversalInputActions.inputactions**.
 
-This provides a clean foundation for adding and managing different gameplay or locomotion states.
+| Action | Keyboard / mouse | Gamepad |
+| --- | --- | --- |
+| Move | WASD | Left stick |
+| Look | Mouse delta | Right stick |
+| Jump | F | South face button |
+| Run | Left Shift | Left stick press |
+| Change camera | V | Select / touchpad button |
+| Zoom | Mouse wheel | D-pad |
+| Dash | Space | Not currently bound |
 
-### Dedicated Physics Layer
+The Input Actions asset also contains a separate **UserElements** map and an unused **New action map**. Dash and crouch are not yet integrated into the main movement state graph; see the audit.
 
-Physics is treated as its own subsystem, separating physical behavior from high-level movement intent.
+## Project structure
 
-This helps keep locomotion logic focused while providing a dedicated area for physical interactions and resolution.
-
-### Camera System
-
-Camera behavior is isolated from the core movement system, making it easier to develop different camera configurations for first-person and third-person gameplay.
-
-### Event System
-
-The project includes a dedicated event layer for communication between systems.
-
-This reduces unnecessary direct dependencies and allows multiple systems to respond to the same controller events without requiring the source system to know about every listener.
-
-### Spring-Based Motion
-
-The dedicated `Spring` system provides a reusable foundation for responsive and smoothly interpolated motion.
-
-Spring-based behavior can be useful for camera movement, offsets, rotations, procedural motion, and other responsive systems.
-
-### Managers
-
-Higher-level system coordination is separated into the `Managers` module rather than being embedded directly into individual gameplay components.
-
-### Visual Separation
-
-Visual and presentation-related functionality lives separately from the core controller logic.
-
-This makes it easier to work with different character visuals, perspective setups, and presentation systems.
-
-### Prefab-Based Workflow
-
-Controller configurations can be composed and reused through Unity prefabs, making the system easier to deploy across different scenes and characters.
-
-### Testing Infrastructure
-
-Development and testing functionality has its own `TestingScripts` module, keeping experimentation and validation code separate from the primary controller architecture.
-
----
-
-## Project Structure
+The structure is organized by responsibility. Existing Unity assets have intentionally not been mass-moved during this upgrade because Unity serializes references through .meta GUIDs.
 
 ```text
 Assets/
-│
-├── Camera/
-├── Events/
-├── Input/
-├── Locomotion/
-├── Managers/
-├── Physics/
-├── Prefabs/
-├── Scripts/
-├── Spring/
-├── StateMachines/
-├── TestingScripts/
-├── Utilities/
-└── Visuals/
+├── Player/
+│   ├── Events/
+│   ├── Experiments/            # Optional diagnostics and isolated prototypes
+│   ├── Input/
+│   ├── Prefabs/
+│   ├── Scripts/
+│   │   ├── Camera/
+│   │   ├── Locomotion/
+│   │   ├── Managers/
+│   │   ├── Physics/
+│   │   ├── StateMachines/
+│   │   └── TestingScripts/
+│   ├── Spring/
+│   ├── Utilities/
+│   └── Visuals/
+├── KinematicCharacterController/ # KCC source, examples and walkthroughs
+└── Thirdparty/                   # Third-party content
+
+Packages/                         # Unity package manifest and lockfile
+ProjectSettings/                  # Editor, player and build settings
+docs/                             # Architecture, audit and roadmap
+scripts/ci/                       # Cross-platform repository validation
+.github/workflows/                # CI definitions
 ```
 
-### Module Responsibilities
+See [Architecture](docs/architecture.md) for the main runtime flow.
 
-| Module           | Responsibility                          |
-| ---------------- | --------------------------------------- |
-| `Camera`         | Camera and perspective-related behavior |
-| `Events`         | Event-driven communication              |
-| `Input`          | Player input and input abstraction      |
-| `Locomotion`     | Character movement and locomotion       |
-| `Managers`       | High-level system coordination          |
-| `Physics`        | Physical character behavior             |
-| `Prefabs`        | Reusable Unity prefabs                  |
-| `Scripts`        | Core/supporting implementation          |
-| `Spring`         | Spring-based smoothing and motion       |
-| `StateMachines`  | State-driven character behavior         |
-| `TestingScripts` | Testing and development functionality   |
-| `Utilities`      | Shared helper systems                   |
-| `Visuals`        | Visual and presentation systems         |
+## Movement experiments
 
----
+The primary controller stays in **Assets/Player/Scripts**. Optional experiments live separately in **Assets/Player/Experiments**.
 
-## Design Philosophy
+### Movement debug overlay
 
-The controller follows a few core principles:
+1. Add **MovementDebugOverlay** to the same GameObject as **PlayerBrainController**.
+2. Leave its Player field empty to auto-find the controller, or assign it.
+3. Enter Play Mode.
+4. Press **F3** to toggle the overlay.
 
-**Separation of Concerns**
-Each major responsibility has its own system instead of being concentrated in one controller.
+It shows the current state, speed, velocity, grounding information, ground normal and approximate FPS. It is a lightweight diagnostic overlay, not a replacement for the Unity Profiler.
 
-**Composition Over Monolithic Design**
-The character is assembled from multiple cooperating systems.
+Keep prototypes isolated until they've been tested. Promote an experiment into the main controller only after checking FPS and TPS, keyboard and gamepad input, slopes, jumping and landings.
 
-**Loose Coupling**
-Events and system boundaries reduce unnecessary dependencies between components.
+## CI: Windows and Linux
 
-**Extensibility**
-New movement states, gameplay systems, camera behaviors, and visual systems can be introduced without restructuring the entire controller.
+The workflow at **.github/workflows/ci.yml** has two layers:
 
-**Reusability**
-Utilities, spring systems, prefabs, and modular components can be reused across different character configurations.
+1. **Project validation on Windows and Linux:** checks the Unity project layout, package manifest, Input Actions, scene references, required tags and C# metadata.
+2. **Unity player builds:** creates Windows 64-bit and Linux 64-bit builds using GameCI when Unity license secrets are configured.
 
-**Maintainability**
-Keeping systems focused makes the codebase easier to understand, debug, and iterate on.
+### Configure Unity build secrets
 
----
+For a Unity Personal license, add this repository secret:
 
-## Why Use This Architecture?
+- **UNITY_LICENSE** — contents of your Unity license file.
 
-Character controllers tend to become difficult to maintain once movement, camera behavior, physics, input, animation, effects, and gameplay states begin accumulating in the same class.
+For a Unity Professional license, add:
 
-This project approaches the problem differently.
+- **UNITY_EMAIL**
+- **UNITY_PASSWORD**
+- **UNITY_SERIAL**
 
-Instead of:
+GameCI's Unity Builder uses these credentials to activate Unity during CI. Without them, the cross-platform validation jobs still run, and the Unity build jobs report that they were skipped. See the [GameCI builder documentation](https://game.ci/docs/github/builder/) and [license activation guide](https://game.ci/docs/github/activation/).
 
-```text
-One CharacterController.cs
-├── Input
-├── Movement
-├── Camera
-├── Physics
-├── States
-├── Effects
-├── Visuals
-└── Everything Else
-```
+The project does not yet contain a dedicated EditMode/PlayMode test suite. CI therefore does not pretend that automated gameplay tests exist; the Unity builds serve as compilation/import/build checks until tests are added.
 
-the project separates those responsibilities:
+## Building locally
 
-```text
-Input
-Camera
-Locomotion
-Physics
-State Machines
-Events
-Spring
-Visuals
-Managers
-Utilities
-```
+Use Unity's Build Profiles / Build Settings to build the enabled scene for:
 
-Each system has a clearer purpose and can evolve independently.
+- Windows: **StandaloneWindows64**
+- Linux: **StandaloneLinux64**
 
----
+The checked-in Build Settings currently enable **Assets/OutdoorsScene.unity**. Confirm that Addressables content is configured for the chosen build mode before producing a player.
 
-## Extending the Controller
+## Documentation
 
-The architecture provides natural extension points for additional gameplay systems.
+- [Architecture overview](docs/architecture.md)
+- [Bug audit and known limitations](docs/bug-audit.md)
+- [Upgrade roadmap and playtest checklist](docs/roadmap.md)
+- [Movement experiments](Assets/Player/Experiments/README.md)
 
-Additional functionality can be built around the existing systems without turning the main controller into a central dependency for everything.
+## Development approach
 
----
+The controller is the main project, not a disposable prototype. Keep changes incremental:
 
-## Intended Use
+1. Reproduce a problem.
+2. Identify the system responsible.
+3. Make the smallest safe change.
+4. Validate in the Unity Editor.
+5. Record what changed and how it was tested.
 
-This project is suitable as a foundation for:
+Avoid broad rewrites and unnecessary folder moves. Preserve serialized asset references and existing .meta GUIDs.
 
-* FPS games
-* TPS games
-* Hybrid FPS/TPS games
-* Action games
-* Adventure games
-* Character-controller prototypes
-* Locomotion experiments
-* Combat prototypes
-* Custom Unity gameplay frameworks
-* Technical gameplay programming projects
+## Credits
 
----
+- [Kinematic Character Controller](https://assetstore.unity.com/packages/tools/physics/kinematic-character-controller-99131)
+- [UniTask](https://github.com/Cysharp/UniTask)
+- [Juicy Springs / LlamaAcademy](https://github.com/llamacademy/juicy-springs)
+- Original spring implementation attribution is included in **Assets/Player/Spring/BaseSpring.cs** and **FloatSpring.cs**.
 
-## Development
-
-The project is structured to support iterative development and experimentation.
-
-The dedicated `TestingScripts` module provides a place for testing controller behavior and experimenting with systems while keeping the main architecture organized.
-
-The modular structure also makes it possible to focus development on individual areas such as locomotion, camera behavior, state transitions, or physics without needing to modify unrelated systems.
-
----
-
-## Repository Status
-
-This project is an **advanced Unity character-controller framework** with a modular architecture intended for continued development and expansion.
-
-The repository structure is deliberately organized around distinct gameplay systems rather than a single all-in-one controller.
-
----
-
-## Summary
-
-**Advanced TPS-FPS Character Controller** is a modular Unity framework for creating responsive first-person and third-person character experiences.
-
-Its architecture is built around:
-
-* Camera
-* Locomotion
-* Physics
-* State Machines
-* Input
-* Events
-* Spring-based motion
-* Managers
-* Visuals
-* Utilities
-* Prefabs
-* Testing
-
-The core idea is simple:
-
-> **A character controller should be a collection of focused systems working together, not one giant script.**
-
-This architecture provides a clean foundation for developing, experimenting with, and extending advanced character movement systems in Unity.
+Third-party names and links are provided for attribution and dependency discovery; their owners retain their respective rights.
