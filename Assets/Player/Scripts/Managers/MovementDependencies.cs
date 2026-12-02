@@ -55,6 +55,8 @@ namespace Player.Scripts.Managers
                 IsActive = false;
                 _jumpManager.CanJump = false;
                 _groundMovementManager.ResetContext();
+                _playerInAirMovementManager.ReleaseSettings();
+                _jumpManager.ReleaseSettings();
                 throw;
             }
             catch (Exception e)
@@ -62,6 +64,8 @@ namespace Player.Scripts.Managers
                 IsActive = false;
                 _jumpManager.CanJump = false;
                 _groundMovementManager.ResetContext();
+                _playerInAirMovementManager.ReleaseSettings();
+                _jumpManager.ReleaseSettings();
                 Debug.LogException(e);
                 throw;
             }
