@@ -96,7 +96,11 @@ namespace Player.Managers
                 _cameraRotation.SmoothedYaw,
                 _cameraRotation.SmoothedPitch);
 
+            // Camera positioning writes the base position first. The immersive
+            // effect then returns the final offset position for this frame.
+            _cameraEffectsManager.AnchorPosition = _activeCamera.transform.position;
             _cameraEffectsManager.LateUpdateEffects();
+            _activeCamera.transform.position = _cameraEffectsManager.ActiveOffset;
         }
 
         public void GetCameraReferences(List<CinemachineCamera> cameras)
@@ -173,7 +177,7 @@ namespace Player.Managers
             }
 
             _activeCamera = isInFPS ? _fpsCamera : _tpsCamera;
-            _cameraEffectsManager.VCam = _activeCamera;
+            _cameraEffectsManager.SetCamera(_activeCamera);
 
             _cameras.Add(_fpsCamera);
             _cameras.Add(_tpsCamera);
