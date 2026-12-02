@@ -16,8 +16,22 @@ namespace Player.Managers.Movement
         private static Vector3 GroundNormal => PlayerContext.Movement.GroundNormal;
         private static float ClampedDeltaTime => PlayerContext.State.ClampedDeltaTime;
         public InAirMovementSettings Settings { get; set; }
+        private UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationHandle<InAirMovementSettings> _settingsHandle;
+        private bool _hasSettingsHandle;
         #endregion
         
+        public void ReleaseSettings()
+        {
+            Settings = null;
+            if (!_hasSettingsHandle)
+                return;
+
+            if (_settingsHandle.IsValid())
+                Addressables.Release(_settingsHandle);
+
+            _hasSettingsHandle = false;
+        }
+
         #region Air Movement Parameters
         private float _airAccelerationSpeed;
         private float _maxAirMoveSpeed;
@@ -27,9 +41,9 @@ namespace Player.Managers.Movement
         {
             try
             {
-                var handle = Addressables.LoadAssetAsync<InAirMovementSettings>("AirMovementSettings");
-                
-                Settings = await handle.ToUniTask();
+                _settingsHandle = Addressables.LoadAssetAsync<InAirMovementSettings>("AirMovementSettings");
+                _hasSettingsHandle = true;
+                Settings = await _settingsHandle.ToUniTask();
 
                 if (Settings == null)
                     throw new InvalidOperationException("Addressable 'AirMovementSettings' resolved to null.");
@@ -41,6 +55,7 @@ namespace Player.Managers.Movement
             }
             catch(Exception e)
             {
+                ReleaseSettings();
                 Debug.LogError("Failed to load AirMovementSettings: " + e.Message);
                 throw;
             }
