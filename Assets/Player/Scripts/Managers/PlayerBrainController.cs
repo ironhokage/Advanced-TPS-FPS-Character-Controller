@@ -10,6 +10,7 @@ using Player.Managers;
 using Player.Managers.Movement;
 using Player.PlayerSettings.Movement;
 using Player.StateMachines.Base;
+using Player.Scripts.Camera.Core;
 using Unity.Cinemachine;
 using UnityEngine;
 
@@ -35,6 +36,7 @@ namespace Player.Scripts.Managers
         [SerializeField] private WalkSettings walkSettings;
         [SerializeField] private RunSettings runSettings;
         [SerializeField] private CrouchSlideSettings crouchSlideSettings = new();
+        [SerializeField] private CameraMotionSettings cameraMotionSettings = new();
 
         private readonly KCCMovementCharacterController _kccMovementCharacterController = new();
         private readonly MovementDependencies _movementDependency = new();
@@ -139,6 +141,7 @@ namespace Player.Scripts.Managers
             _movementDependency.Motor = kccMotor;
             _movementDependency.InputManager = inputManager;
             _movementDependency.StanceSettings = crouchSlideSettings;
+            _cameraDependency.MotionSettings = cameraMotionSettings;
             _cameraDependency.CharacterMotor = kccMotor;
 
             return true;
