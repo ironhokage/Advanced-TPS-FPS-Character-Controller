@@ -72,7 +72,7 @@ namespace Player.Editor
             cameraObject.tag = "MainCamera";
             cameraObject.transform.position = new Vector3(0f, 12f, -24f);
             cameraObject.transform.rotation = Quaternion.Euler(20f, 0f, 0f);
-            cameraObject.AddComponent<Camera>();
+            cameraObject.AddComponent<UnityEngine.Camera>();
 
             var lightObject = new GameObject("Test Scene Directional Light");
             lightObject.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
