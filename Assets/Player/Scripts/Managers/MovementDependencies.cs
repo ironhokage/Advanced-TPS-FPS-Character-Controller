@@ -7,6 +7,8 @@ using Player.Locomotion.Locomotion;
 using Player.Managers.Interfaces;
 using Player.Managers.Movement;
 using Player.PlayerSettings.Movement;
+using Player.PlayerSettings.Jump;
+using Player.Scripts.PlayerSettings.Movement;
 using Player.Scripts.Locomotion.Interface;
 using UnityEngine;
 
