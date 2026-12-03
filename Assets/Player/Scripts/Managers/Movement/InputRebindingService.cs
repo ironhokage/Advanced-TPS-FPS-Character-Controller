@@ -37,6 +37,15 @@ namespace Player.Input
             }
         }
 
+        public string GetBindingDisplayString(string actionName, int bindingIndex)
+        {
+            var action = _actions != null ? _actions.FindAction(actionName, false) : null;
+            if (action == null || bindingIndex < 0 || bindingIndex >= action.bindings.Count)
+                return string.Empty;
+
+            return action.GetBindingDisplayString(bindingIndex);
+        }
+
         public void StartRebinding(string actionName, int bindingIndex)
         {
             if (_actions == null)
