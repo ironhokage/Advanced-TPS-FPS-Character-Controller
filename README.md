@@ -47,10 +47,10 @@ The repository contains systems for:
 | Ground locomotion | Configurable walk/run settings, acceleration, deceleration, slope and direction factors |
 | Air movement | Configurable air steering, velocity limiting, gravity and drag |
 | Jumping | Jump buffering, coyote time and takeoff velocity |
-| Stance and traversal | Crouch, momentum slide and dash |
-| State machine | Idle, walk, run, jump, in-air, crouch, slide and dash states |
-| Camera | Rotation, smoothed TPS position/rotation, zoom, dynamic FOV and optional first-person head-bob |
-| Movement profiles | Reusable ScriptableObject bundles for ground/air/jump, walk/run, stance, dash and camera tuning |
+| Stance and traversal | Crouch and dash |
+| State machine | Idle, walk, run, jump, in-air, crouch and dash states |
+| Camera | Rotation, eased FPS/TPS framing transitions, zoom and dynamic speed/acceleration FOV |
+| Movement profiles | Reusable ScriptableObject bundles for ground/air/jump, walk/run, crouch and dash tuning |
 | Input | Persistent interactive binding overrides and player-facing camera preferences |
 | Tests and tools | EditMode movement-math tests, test-scene generator, profile comparison and optional profiler counters |
 | Experiments | F3 movement diagnostics, Scene-view gizmos and isolated prototypes |
@@ -95,14 +95,14 @@ These are the bindings currently stored in **Assets/Player/Input/UniversalInputA
 | --- | --- | --- |
 | Move | WASD | Left stick |
 | Look | Mouse delta | Right stick |
-| Jump | F | South face button |
+| Jump | Space (F alternate) | South face button |
 | Run | Left Shift | Left stick press |
 | Change camera | V | Select / touchpad button |
 | Zoom | Mouse wheel | D-pad |
-| Dash | Space | X / Square (west face button) |
-| Crouch / slide | Left Ctrl | B / Circle (east face button) |
+| Dash | Left Alt | X / Square (west face button) |
+| Crouch | Left Ctrl | B / Circle (east face button) |
 
-Crouch starts a slide when sprinting above the configured slide-start speed. Input bindings can be changed through UniversalInputManager.StartRebinding(actionName, bindingIndex); overrides are persisted in PlayerPrefs. Camera sensitivity, invert-Y and head-bob preferences are also persisted through PlayerControllerPreferences.
+Crouch only changes the character stance; it never initiates a slide. Space is the primary jump binding (F remains an alternate), and Dash uses Left Alt by default. Existing saved Dash overrides that used Space are migrated to the new default. Input bindings can be changed through UniversalInputManager.StartRebinding(actionName, bindingIndex); overrides are persisted in PlayerPrefs. Camera sensitivity and invert-Y preferences are also persisted through PlayerControllerPreferences.
 
 ## Project structure
 
@@ -149,7 +149,7 @@ The primary controller stays in **Assets/Player/Scripts**. Optional experiments 
 3. Enter Play Mode.
 4. Press **F3** to toggle the overlay.
 
-It shows the current state, speed, velocity, ground contact/slope information, last landing impact, crouch/slide/dash state and approximate FPS. Add MovementPerformanceMonitor beside it to display whichever CPU/GPU/memory counters the current platform exposes. It is a lightweight diagnostic aid, not a replacement for Unity Profiler captures.
+It shows the current state, speed, velocity, ground contact/slope information, last landing impact, crouch/dash state and approximate FPS. Add MovementPerformanceMonitor beside it to display whichever CPU/GPU/memory counters the current platform exposes. It is a lightweight diagnostic aid, not a replacement for Unity Profiler captures.
 
 Keep prototypes isolated until they've been tested. Promote an experiment into the main controller only after checking FPS and TPS, keyboard and gamepad input, slopes, jumping and landings.
 
@@ -174,7 +174,7 @@ For a Unity Professional license, add:
 
 GameCI's Unity Builder uses these credentials to activate Unity during CI. Without them, the cross-platform validation jobs still run, and the Unity build jobs report that they were skipped. See the [GameCI builder documentation](https://game.ci/docs/github/builder/) and [license activation guide](https://game.ci/docs/github/activation/).
 
-The project now contains an EditMode NUnit suite for pure jump-timing, landing-impact and crouch/slide calculations. Live KCC, state-machine, camera and input behavior still require Play Mode verification; the Unity Test Runner suite is not yet executed by CI.
+The project now contains an EditMode NUnit suite for pure jump-timing, landing-impact and crouch calculations. Live KCC, state-machine, camera and input behavior still require Play Mode verification; the Unity Test Runner suite is not yet executed by CI.
 
 ## Building locally
 
