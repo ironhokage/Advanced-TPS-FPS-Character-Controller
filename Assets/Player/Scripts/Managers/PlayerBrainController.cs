@@ -47,6 +47,8 @@ namespace Player.Scripts.Managers
 
         private void Awake()
         {
+            PlayerControllerPreferences.Load();
+
             // Claim the shared context before mutating the motor. This also protects
             // against duplicate PlayerBrainController components referencing the same KCC motor.
             if (!SetupInterfaces())
