@@ -26,14 +26,12 @@ namespace Player.Scripts.Managers
         private readonly PlayerInAirMovementManager _playerInAirMovementManager = new();
         private readonly CrouchSlideManager _crouchSlideManager = new();
         private readonly DashManager _dashManager = new();
-        private readonly SwimmingManager _swimmingManager = new();
 
         public bool IsRunning => _runManager.IsRunning;
         public bool IsJumpActive => _jumpManager.IsJumpActive;
         public bool IsCrouching => _crouchSlideManager.IsCrouching;
         public bool IsSliding => _crouchSlideManager.IsSliding;
         public bool IsDashing => _dashManager.IsDashing;
-        public bool IsSwimming => _swimmingManager.IsSwimming;
         public MovementSettings GroundMovementSettingsOverride { get; set; }
         public InAirMovementSettings InAirSettingsOverride { get; set; }
         public JumpSettings JumpSettingsOverride { get; set; }
@@ -60,7 +58,6 @@ namespace Player.Scripts.Managers
                 _jumpManager.Motor = Motor;
                 _crouchSlideManager.Initialize(Motor, StanceSettings);
                 _dashManager.Initialize(Motor, DashSettings);
-                _swimmingManager.Initialize(Motor);
                 IsActive = true;
                 _jumpManager.CanJump = Motor != null;
             }
@@ -198,14 +195,6 @@ namespace Player.Scripts.Managers
             if (!IsActive)
                 return;
 
-            if (_swimmingManager.IsSwimming)
-            {
-                _dashManager.Cancel();
-                _crouchSlideManager.CancelSlide();
-                _swimmingManager.ApplyVelocity(ref currentVelocity, _moveInputVector, deltaTime);
-                return;
-            }
-
             if (_dashManager.ApplyVelocity(ref currentVelocity, up))
             {
                 _jumpManager.ApplyJumpForce(ref currentVelocity);
@@ -239,22 +228,9 @@ namespace Player.Scripts.Managers
             if (!IsActive)
                 return;
 
-            _swimmingManager.UpdateVolume();
-            if (_swimmingManager.IsSwimming)
-            {
-                _dashManager.Cancel();
-                _crouchSlideManager.CancelSlide();
-                _crouchSlideManager.HandleCrouchReleased();
-                _jumpManager.CancelPendingJump();
-            }
-
             _dashManager.BeforeCharacterUpdate(deltaTime);
             _crouchSlideManager.BeforeCharacterUpdate(deltaTime);
-
-            // Jump input is repurposed as an upward swim stroke while in water.
-            // Do not advance or consume a previously buffered ground jump here.
-            if (!_swimmingManager.IsSwimming)
-                _jumpManager.UpdateJumpBuffer(deltaTime);
+            _jumpManager.UpdateJumpBuffer(deltaTime);
         }
 
         public void EnableDependency()
@@ -299,17 +275,10 @@ namespace Player.Scripts.Managers
             _jumpManager.ReleaseSettings();
             _crouchSlideManager.Reset();
             _dashManager.Reset();
-            _swimmingManager.Reset();
         }
 
         private void OnJumpPressed()
         {
-            if (_swimmingManager.IsSwimming)
-            {
-                _swimmingManager.RequestVerticalStroke(1f);
-                return;
-            }
-
             _dashManager.Cancel();
 
             if (_crouchSlideManager.IsSliding &&
@@ -325,18 +294,12 @@ namespace Player.Scripts.Managers
             if (!IsActive)
                 return;
 
-            if (_swimmingManager.IsSwimming)
-            {
-                _swimmingManager.RequestVerticalStroke(-1f);
-                return;
-            }
-
             _crouchSlideManager.HandleCrouchPressed(_runManager.IsRunning);
         }
 
         private void OnDashPressed()
         {
-            if (!IsActive || _swimmingManager.IsSwimming || Motor == null)
+            if (!IsActive || Motor == null)
                 return;
 
             _dashManager.TryStart(_moveInputVector, Motor.GroundingStatus.IsStableOnGround);
