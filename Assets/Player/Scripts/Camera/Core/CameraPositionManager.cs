@@ -20,7 +20,9 @@ namespace Player.Scripts.Camera.Core
         private bool _wasInFps = true;
         private GameObject _lastCameraObject;
 
-        public async UniTask<CameraPositionSettings> InstantiateAsync(CancellationToken cancellationToken = default)
+        public UniTask<CameraPositionSettings> InstantiateAsync() => InstantiateAsync(CancellationToken.None);
+
+        public async UniTask<CameraPositionSettings> InstantiateAsync(CancellationToken cancellationToken)
         {
             try
             {

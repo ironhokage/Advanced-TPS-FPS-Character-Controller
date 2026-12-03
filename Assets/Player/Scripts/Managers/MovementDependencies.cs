@@ -47,6 +47,9 @@ namespace Player.Scripts.Managers
         private float _lastFpsYaw;
         private bool _wasInFps;
 
+        public UniTask InitializeMovementDependencies(CancellationTokenSource ctx) =>
+            InitializeMovementDependencies(ctx != null ? ctx.Token : CancellationToken.None);
+
         public async UniTask InitializeMovementDependencies(CancellationToken cancellationToken)
         {
             try

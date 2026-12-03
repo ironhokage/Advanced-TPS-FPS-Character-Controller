@@ -41,6 +41,9 @@ namespace Player.Managers
             ? PlayerContext.Orientation.CharacterUp
             : Vector3.up;
 
+        public UniTask InitializeCameraDependencies(CancellationTokenSource ctx) =>
+            InitializeCameraDependencies(ctx != null ? ctx.Token : CancellationToken.None);
+
         public async UniTask InitializeCameraDependencies(CancellationToken cancellationToken)
         {
             try

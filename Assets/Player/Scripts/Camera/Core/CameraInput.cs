@@ -24,7 +24,9 @@ namespace Player.Camera.Core
 
         public Vector2 FinalInput { get; set; }
 
-        public async UniTask<CameraInputSettings> InstantiateAsync(CancellationToken cancellationToken = default)
+        public UniTask<CameraInputSettings> InstantiateAsync() => InstantiateAsync(CancellationToken.None);
+
+        public async UniTask<CameraInputSettings> InstantiateAsync(CancellationToken cancellationToken)
         {
             try
             {

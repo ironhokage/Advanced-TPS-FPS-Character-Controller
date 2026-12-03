@@ -43,7 +43,7 @@ namespace Player.Tests.Editor
 
         private void GenerateScene()
         {
-            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWants())
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
             {
                 return;
             }

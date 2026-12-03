@@ -66,7 +66,7 @@ namespace KinematicCharacterController
         {
             if (_instance == null)
             {
-                KinematicCharacterSystem existingSystem = FindFirstObjectByType<KinematicCharacterSystem>();
+                KinematicCharacterSystem existingSystem = FindAnyObjectByType<KinematicCharacterSystem>();
                 if (existingSystem != null && existingSystem.isActiveAndEnabled)
                 {
                     _instance = existingSystem;
@@ -95,8 +95,8 @@ namespace KinematicCharacterController
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void RegisterLoadedSceneComponents()
         {
-            KinematicCharacterMotor[] motors = FindObjectsByType<KinematicCharacterMotor>(FindObjectsSortMode.None);
-            PhysicsMover[] movers = FindObjectsByType<PhysicsMover>(FindObjectsSortMode.None);
+            KinematicCharacterMotor[] motors = FindObjectsByType<KinematicCharacterMotor>();
+            PhysicsMover[] movers = FindObjectsByType<PhysicsMover>();
 
             if (motors.Length == 0 && movers.Length == 0)
             {
