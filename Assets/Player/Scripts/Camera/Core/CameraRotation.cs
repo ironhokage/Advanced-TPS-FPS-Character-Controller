@@ -26,6 +26,8 @@ namespace Player.Scripts.Camera.Core
         
         public Quaternion cameraRotation { get; set; }
 
+        public UniTask<CameraRotationSettings> InstantiateAsync() => InstantiateAsync(CancellationToken.None);
+
         public async UniTask<CameraRotationSettings> InstantiateAsync(CancellationToken cancellationToken = default)
         {
             try
