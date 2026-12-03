@@ -15,6 +15,10 @@ namespace Player.Scripts.Camera.Core
         private bool _hasSettingsHandle;
         public CameraPositionSettings PositionSettings { get; set; }
         public Vector3 CharUp { get; set; } = Vector3.up;
+        private bool _hasSmoothedTpsPosition;
+        private Vector3 _smoothedTpsPosition;
+        private bool _wasInFps = true;
+        private GameObject _lastCameraObject;
 
         public async UniTask<CameraPositionSettings> InstantiateAsync(CancellationToken cancellationToken = default)
         {
@@ -62,6 +66,13 @@ namespace Player.Scripts.Camera.Core
             if (cameraObject == null || characterTransform == null || PositionSettings == null)
                 return;
 
+            if (cameraObject != _lastCameraObject || isInFPS != _wasInFps)
+            {
+                _hasSmoothedTpsPosition = false;
+                _lastCameraObject = cameraObject;
+                _wasInFps = isInFPS;
+            }
+
             if (isInFPS)
                 CalculateFPSPosition(cameraObject, characterTransform);
             else
@@ -98,8 +109,21 @@ namespace Player.Scripts.Camera.Core
             var worldOffset = fullRotation * localOffset;
             var lookTarget = characterTransform.position + up * PositionSettings.TPSEyeOffset;
 
-            cameraObject.transform.position = characterTransform.position + worldOffset;
-            cameraObject.transform.LookAt(lookTarget, up);
+            var targetPosition = characterTransform.position + worldOffset;
+            var targetRotation = Quaternion.LookRotation(lookTarget - targetPosition, up);
+            var smoothing = Mathf.Max(0f, PositionSettings.TpsCameraPositionSmoothing);
+            var blend = 1f - Mathf.Exp(-smoothing * Mathf.Max(0f, Time.deltaTime));
+
+            if (!_hasSmoothedTpsPosition)
+            {
+                _smoothedTpsPosition = cameraObject.transform.position;
+                _hasSmoothedTpsPosition = true;
+            }
+
+            _smoothedTpsPosition = Vector3.Lerp(_smoothedTpsPosition, targetPosition, blend);
+            cameraObject.transform.position = _smoothedTpsPosition;
+            cameraObject.transform.rotation = Quaternion.Slerp(
+                cameraObject.transform.rotation, targetRotation, blend);
         }
     }
 }
