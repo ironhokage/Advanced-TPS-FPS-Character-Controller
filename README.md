@@ -115,6 +115,7 @@ Assets/
 │   ├── Experiments/            # Optional diagnostics and isolated prototypes
 │   ├── Input/
 │   ├── Prefabs/
+│   ├── Testing/                 # EditMode tests and movement test tools
 │   ├── Scripts/
 │   │   ├── Camera/
 │   │   ├── Locomotion/
