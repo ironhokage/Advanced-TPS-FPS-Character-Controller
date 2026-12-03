@@ -14,6 +14,7 @@ namespace Player.Experiments
         [SerializeField] private PlayerBrainController player;
         [SerializeField] private bool visibleOnStart = true;
         [SerializeField] private bool drawVelocityAndGroundGizmos = true;
+        [SerializeField] private MovementPerformanceMonitor performanceMonitor;
         [SerializeField, Min(0.1f)] private float velocityGizmoScale = 0.25f;
         [SerializeField, Min(0.1f)] private float groundNormalGizmoLength = 1.25f;
 
@@ -25,6 +26,9 @@ namespace Player.Experiments
 
             if (player == null)
                 player = GetComponent<PlayerBrainController>();
+
+            if (performanceMonitor == null)
+                performanceMonitor = GetComponent<MovementPerformanceMonitor>();
 
             if (player == null)
                 Debug.LogWarning(
@@ -57,9 +61,28 @@ namespace Player.Experiments
             GUILayout.Label($"Horizontal / vertical: {horizontalSpeed:F2} / {verticalSpeed:F2} m/s");
             GUILayout.Label($"Velocity: {motor.Velocity}");
             GUILayout.Label($"Grounded: {motor.GroundingStatus.IsStableOnGround}");
+            GUILayout.Label($"Crouching / sliding: {player.IsCrouching} / {player.IsSliding}");
             GUILayout.Label($"Found ground: {motor.GroundingStatus.FoundAnyGround}");
             GUILayout.Label($"Ground normal: {motor.GroundingStatus.GroundNormal}");
             GUILayout.Label($"Frame rate: {fps:F0} FPS");
+            if (performanceMonitor != null)
+            {
+                GUILayout.Label(performanceMonitor.HasMainThread
+                    ? $"Main thread: {performanceMonitor.MainThreadMilliseconds:F2} ms"
+                    : "Main thread: unavailable");
+                GUILayout.Label(performanceMonitor.HasRenderThread
+                    ? $"Render thread: {performanceMonitor.RenderThreadMilliseconds:F2} ms"
+                    : "Render thread: unavailable");
+                GUILayout.Label(performanceMonitor.HasGpuFrame
+                    ? $"GPU frame: {performanceMonitor.GpuFrameMilliseconds:F2} ms"
+                    : "GPU frame: unavailable");
+                GUILayout.Label(performanceMonitor.HasGcAllocated
+                    ? $"GC allocated/frame: {performanceMonitor.GcAllocatedBytes} B"
+                    : "GC allocated/frame: unavailable");
+                GUILayout.Label(performanceMonitor.HasSystemMemory
+                    ? $"System memory: {performanceMonitor.SystemMemoryBytes / (1024f * 1024f):F1} MB"
+                    : "System memory: unavailable");
+            }
             GUILayout.EndArea();
         }
 
