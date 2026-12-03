@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -11,6 +12,8 @@ namespace KinematicCharacterController
     {
         private static KinematicCharacterSystem _instance;
         private static bool _ownsSettings;
+        private static KinematicCharacterMotor[] _simulationMotors = new KinematicCharacterMotor[16];
+        private static PhysicsMover[] _simulationMovers = new PhysicsMover[16];
 
         public static List<KinematicCharacterMotor> CharacterMotors = new List<KinematicCharacterMotor>();
         public static List<PhysicsMover> PhysicsMovers = new List<PhysicsMover>();
@@ -48,6 +51,8 @@ namespace KinematicCharacterController
                 }
             }
 
+            Array.Clear(_simulationMotors, 0, _simulationMotors.Length);
+            Array.Clear(_simulationMovers, 0, _simulationMovers.Length);
             _lastCustomInterpolationStartTime = -1f;
             _lastCustomInterpolationDeltaTime = -1f;
         }
@@ -116,6 +121,8 @@ namespace KinematicCharacterController
                 Settings = ScriptableObject.CreateInstance<KCCSettings>();
                 Settings.hideFlags = HideFlags.HideAndDontSave;
                 _ownsSettings = true;
+                SetCharacterMotorsCapacity(Settings.MotorsListInitialCapacity);
+                SetPhysicsMoversCapacity(Settings.MoversListInitialCapacity);
             }
         }
 
@@ -335,51 +342,78 @@ namespace KinematicCharacterController
 
             int characterMotorsCount = motors.Count;
             int physicsMoversCount = movers.Count;
+            EnsureSimulationBufferCapacity(characterMotorsCount, physicsMoversCount);
+            motors.CopyTo(_simulationMotors, 0);
+            movers.CopyTo(_simulationMovers, 0);
 
-            // Phase 1: calculate mover goals and update character movement/grounding.
-            for (int i = 0; i < physicsMoversCount; i++)
+            try
             {
-                PhysicsMover mover = movers[i];
-                if (mover != null)
+                // Snapshotting keeps callback-driven enable/disable operations from mutating
+                // the collections being iterated. Buffers are reused between ticks.
+                // Phase 1: calculate mover goals and update character movement/grounding.
+                for (int i = 0; i < physicsMoversCount; i++)
                 {
-                    mover.VelocityUpdate(deltaTime);
+                    PhysicsMover mover = _simulationMovers[i];
+                    if (mover != null && mover.isActiveAndEnabled)
+                    {
+                        mover.VelocityUpdate(deltaTime);
+                    }
+                }
+
+                for (int i = 0; i < characterMotorsCount; i++)
+                {
+                    KinematicCharacterMotor motor = _simulationMotors[i];
+                    if (motor != null && motor.isActiveAndEnabled && motor.CharacterController != null)
+                    {
+                        motor.UpdatePhase1(deltaTime);
+                    }
+                }
+
+                // Apply mover goals before character phase 2 so characters collide with their new poses.
+                for (int i = 0; i < physicsMoversCount; i++)
+                {
+                    PhysicsMover mover = _simulationMovers[i];
+                    if (mover == null || !mover.isActiveAndEnabled || mover.Transform == null || mover.Rigidbody == null)
+                    {
+                        continue;
+                    }
+
+                    mover.Transform.SetPositionAndRotation(mover.TransientPosition, mover.TransientRotation);
+                    mover.Rigidbody.position = mover.TransientPosition;
+                    mover.Rigidbody.rotation = mover.TransientRotation;
+                }
+
+                // Phase 2: resolve character movement against the updated world.
+                for (int i = 0; i < characterMotorsCount; i++)
+                {
+                    KinematicCharacterMotor motor = _simulationMotors[i];
+                    if (motor == null || !motor.isActiveAndEnabled ||
+                        motor.CharacterController == null || motor.Transform == null)
+                    {
+                        continue;
+                    }
+
+                    motor.UpdatePhase2(deltaTime);
+                    motor.Transform.SetPositionAndRotation(motor.TransientPosition, motor.TransientRotation);
                 }
             }
-
-            for (int i = 0; i < characterMotorsCount; i++)
+            finally
             {
-                KinematicCharacterMotor motor = motors[i];
-                if (motor != null && motor.CharacterController != null)
-                {
-                    motor.UpdatePhase1(deltaTime);
-                }
+                Array.Clear(_simulationMotors, 0, characterMotorsCount);
+                Array.Clear(_simulationMovers, 0, physicsMoversCount);
+            }
+        }
+
+        private static void EnsureSimulationBufferCapacity(int motorCount, int moverCount)
+        {
+            if (_simulationMotors.Length < motorCount)
+            {
+                Array.Resize(ref _simulationMotors, Mathf.NextPowerOfTwo(motorCount));
             }
 
-            // Apply mover goals before character phase 2 so characters collide with their new poses.
-            for (int i = 0; i < physicsMoversCount; i++)
+            if (_simulationMovers.Length < moverCount)
             {
-                PhysicsMover mover = movers[i];
-                if (mover == null || mover.Transform == null || mover.Rigidbody == null)
-                {
-                    continue;
-                }
-
-                mover.Transform.SetPositionAndRotation(mover.TransientPosition, mover.TransientRotation);
-                mover.Rigidbody.position = mover.TransientPosition;
-                mover.Rigidbody.rotation = mover.TransientRotation;
-            }
-
-            // Phase 2: resolve character movement against the updated world.
-            for (int i = 0; i < characterMotorsCount; i++)
-            {
-                KinematicCharacterMotor motor = motors[i];
-                if (motor == null || motor.CharacterController == null || motor.Transform == null)
-                {
-                    continue;
-                }
-
-                motor.UpdatePhase2(deltaTime);
-                motor.Transform.SetPositionAndRotation(motor.TransientPosition, motor.TransientRotation);
+                Array.Resize(ref _simulationMovers, Mathf.NextPowerOfTwo(moverCount));
             }
         }
 
