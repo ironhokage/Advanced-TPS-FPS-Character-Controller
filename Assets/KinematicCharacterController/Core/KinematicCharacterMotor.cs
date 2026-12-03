@@ -991,7 +991,7 @@ namespace KinematicCharacterController
                     _attachedRigidbodyVelocity = tmpVelocityFromCurrentAttachedRigidbody;
 
                     // Rotation from attached rigidbody
-                    Vector3 newForward = Vector3.ProjectOnPlane(Quaternion.Euler(Mathf.Rad2Deg * tmpAngularVelocityFromCurrentAttachedRigidbody * deltaTime) * _characterForward, _characterUp).normalized;
+                    Vector3 newForward = Vector3.ProjectOnPlane(GetRotationFromAngularVelocity(tmpAngularVelocityFromCurrentAttachedRigidbody, deltaTime) * _characterForward, _characterUp).normalized;
                     TransientRotation = Quaternion.LookRotation(newForward, _characterUp);
                 }
 
@@ -2297,6 +2297,18 @@ namespace KinematicCharacterController
             return false;
         }
 
+        private static Quaternion GetRotationFromAngularVelocity(Vector3 angularVelocity, float deltaTime)
+        {
+            float angularSpeed = angularVelocity.magnitude;
+            if (deltaTime <= 0f || angularSpeed <= 0.000001f)
+            {
+                return Quaternion.identity;
+            }
+
+            float angleInDegrees = angularSpeed * deltaTime * Mathf.Rad2Deg;
+            return Quaternion.AngleAxis(angleInDegrees, angularVelocity / angularSpeed);
+        }
+
         /// <summary>
         /// Get true linear velocity (taking into account rotational velocity) on a given point of a rigidbody
         /// </summary>
@@ -2321,7 +2333,7 @@ namespace KinematicCharacterController
                     Vector3 centerOfRotation = interactiveRigidbody.transform.TransformPoint(interactiveRigidbody.centerOfMass);
 
                     Vector3 centerOfRotationToPoint = atPoint - centerOfRotation;
-                    Quaternion rotationFromInteractiveRigidbody = Quaternion.Euler(Mathf.Rad2Deg * angularVelocity * deltaTime);
+                    Quaternion rotationFromInteractiveRigidbody = GetRotationFromAngularVelocity(angularVelocity, deltaTime);
                     Vector3 finalPointPosition = centerOfRotation + (rotationFromInteractiveRigidbody * centerOfRotationToPoint);
                     linearVelocity += (finalPointPosition - atPoint) / deltaTime;
                 }
