@@ -6,6 +6,7 @@ using Player.Scripts.StateMachines.Base;
 using Player.Scripts.StateMachines.MovementStates;
 using Player.StateMachines.Base;
 using Player.StateMachines.MovementStates;
+using Player.Testing.Math;
 using UnityEngine;
 
 namespace Player.Managers.Movement
@@ -26,6 +27,9 @@ namespace Player.Managers.Movement
         #endregion
         
         private bool _isInitialized;
+        private bool _wasStableGrounded;
+        private float _lastAirVerticalSpeed;
+        public float LastLandingSpeed { get; private set; }
         
         public void AwakeKCCMotor()
         {
@@ -127,7 +131,17 @@ namespace Player.Managers.Movement
             Motor.GroundingStatus.IsStableOnGround, deltaTime, Motor.CharacterUp);
         public void BeforeCharacterUpdate(float deltaTime) => MovementHandler?.BeforeCharacterUpdate(deltaTime); 
         public void AfterCharacterUpdate(float deltaTime) { }
-        public void PostGroundingUpdate(float deltaTime) { }
+        public void PostGroundingUpdate(float deltaTime)
+        {
+            if (Motor == null)
+                return;
+
+            var isStableGrounded = Motor.GroundingStatus.IsStableOnGround;
+            if (isStableGrounded && !_wasStableGrounded)
+                LastLandingSpeed = MovementMath.CalculateLandingImpactSpeed(_lastAirVerticalSpeed);
+
+            _wasStableGrounded = isStableGrounded;
+        }
         public bool IsColliderValidForCollisions(Collider coll) => true;
         public void OnGroundHit(Collider hitCollider, Vector3 hitNormal, Vector3 hitPoint, ref HitStabilityReport hitStabilityReport) { }
         public void OnMovementHit(Collider hitCollider, Vector3 hitNormal, Vector3 hitPoint, ref HitStabilityReport hitStabilityReport) { }
