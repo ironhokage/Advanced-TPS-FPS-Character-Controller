@@ -4,6 +4,7 @@ using Player.PlayerSettings.Movement;
 using Player.Scripts.Locomotion.Interface;
 using Player.Scripts.StateMachines.Base;
 using Player.Scripts.StateMachines.MovementStates;
+using Player.StateMachines.MovementStates;
 using Player.StateMachines.Base;
 using Player.StateMachines.SpecialStates;
 using Player.Testing.Math;
