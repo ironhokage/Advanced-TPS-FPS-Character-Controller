@@ -12,6 +12,7 @@ namespace KinematicCharacterController
     {
         private static KinematicCharacterSystem _instance;
         private static bool _ownsSettings;
+        private static KinematicCharacterSystem _settingsOwner;
         private static KinematicCharacterMotor[] _simulationMotors = new KinematicCharacterMotor[16];
         private static PhysicsMover[] _simulationMovers = new PhysicsMover[16];
 
@@ -32,6 +33,7 @@ namespace KinematicCharacterController
         {
             _instance = null;
             _ownsSettings = false;
+            _settingsOwner = null;
             Settings = null;
             // Preserve live scene components when Enter Play Mode has scene reload disabled,
             // while removing destroyed Unity objects left by a previous session.
@@ -123,6 +125,10 @@ namespace KinematicCharacterController
                 _ownsSettings = true;
                 SetCharacterMotorsCapacity(Settings.MotorsListInitialCapacity);
                 SetPhysicsMoversCapacity(Settings.MoversListInitialCapacity);
+            }
+            if (_ownsSettings)
+            {
+                _settingsOwner = _instance;
             }
         }
 
@@ -251,19 +257,25 @@ namespace KinematicCharacterController
                 _instance = null;
             }
 
-            if (_ownsSettings && Settings != null)
+            // Only the system that currently owns the runtime settings may destroy them.
+            // A duplicate or previously disabled system must not tear down another instance's settings.
+            if (_settingsOwner == this)
             {
-                if (Application.isPlaying)
+                if (_ownsSettings && Settings != null)
                 {
-                    Destroy(Settings);
-                }
-                else
-                {
-                    DestroyImmediate(Settings);
+                    if (Application.isPlaying)
+                    {
+                        Destroy(Settings);
+                    }
+                    else
+                    {
+                        DestroyImmediate(Settings);
+                    }
                 }
 
                 Settings = null;
                 _ownsSettings = false;
+                _settingsOwner = null;
             }
         }
 
