@@ -24,6 +24,8 @@ namespace Player.Scripts.Locomotion.Interface
         // Data for state machine predicates & settings
         bool IsRunning { get; }
         bool IsJumpActive { get; }
+        bool IsCrouching { get; }
+        bool IsSliding { get; }
         MovementSettings MovementSettings { get; }
     }
 }
