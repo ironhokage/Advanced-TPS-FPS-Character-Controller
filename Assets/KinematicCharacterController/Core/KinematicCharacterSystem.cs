@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 namespace KinematicCharacterController
@@ -340,7 +340,7 @@ namespace KinematicCharacterController
             for (int i = 0; i < physicsMoversCount; i++)
             {
                 PhysicsMover mover = movers[i];
-                if (mover != null && mover.MoverController != null)
+                if (mover != null)
                 {
                     mover.VelocityUpdate(deltaTime);
                 }
