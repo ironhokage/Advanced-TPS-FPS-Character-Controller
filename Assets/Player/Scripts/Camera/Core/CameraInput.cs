@@ -26,7 +26,7 @@ namespace Player.Camera.Core
 
         public UniTask<CameraInputSettings> InstantiateAsync() => InstantiateAsync(CancellationToken.None);
 
-        public async UniTask<CameraInputSettings> InstantiateAsync(CancellationToken cancellationToken = default)
+        public async UniTask<CameraInputSettings> InstantiateAsync(CancellationToken cancellationToken)
         {
             try
             {
