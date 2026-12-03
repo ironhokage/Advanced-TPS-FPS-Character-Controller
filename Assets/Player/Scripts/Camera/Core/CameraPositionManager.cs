@@ -112,7 +112,9 @@ namespace Player.Scripts.Camera.Core
             var targetPosition = characterTransform.position + worldOffset;
             var targetRotation = Quaternion.LookRotation(lookTarget - targetPosition, up);
             var smoothing = Mathf.Max(0f, PositionSettings.TpsCameraPositionSmoothing);
-            var blend = 1f - Mathf.Exp(-smoothing * Mathf.Max(0f, Time.deltaTime));
+            var blend = smoothing <= 0f
+                ? 1f
+                : 1f - Mathf.Exp(-smoothing * Mathf.Max(0f, Time.deltaTime));
 
             if (!_hasSmoothedTpsPosition)
             {
