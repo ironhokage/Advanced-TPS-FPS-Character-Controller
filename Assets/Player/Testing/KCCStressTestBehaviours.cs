@@ -33,6 +33,21 @@ namespace Player.Testing
             UpdateDirection();
         }
 
+        private void Start()
+        {
+            // CharacterController is a non-serialized interface on the motor.
+            // Reconnect it after scene load, not only when the editor generator creates the objects.
+            if (Motor == null)
+            {
+                Motor = GetComponent<KinematicCharacterMotor>();
+            }
+
+            if (Motor != null)
+            {
+                Motor.CharacterController = this;
+            }
+        }
+
         public void UpdateRotation(ref Quaternion currentRotation, float deltaTime)
         {
             if (_movementDirection.sqrMagnitude > 0.0001f)
@@ -94,6 +109,17 @@ namespace Player.Testing
         private void Awake()
         {
             CacheInitialPose();
+        }
+
+        private void Start()
+        {
+            // MoverController is also a non-serialized interface reference.
+            // Reconnect it after scene load so the generated platform keeps moving.
+            PhysicsMover mover = GetComponent<PhysicsMover>();
+            if (mover != null)
+            {
+                mover.MoverController = this;
+            }
         }
 
         private void CacheInitialPose()
