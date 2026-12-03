@@ -20,6 +20,7 @@ namespace Player.Managers
         private readonly CameraInput _cameraInput = new();
         private readonly CameraRotation _cameraRotation = new();
         private readonly CameraPositionManager _cameraPosition = new();
+        private readonly CameraMotionManager _cameraMotionManager = new();
         private readonly EffectsManager _cameraEffectsManager = new();
         private readonly List<CinemachineCamera> _cameras = new();
 
@@ -30,6 +31,7 @@ namespace Player.Managers
         public bool IsCameraActive { get; set; }
         public float TargetYaw { get; set; }
         public KinematicCharacterMotor CharacterMotor { get; set; }
+        public CameraMotionSettings MotionSettings { get; set; }
 
         public Transform TpsCameraTransform => _tpsCamera != null ? _tpsCamera.transform : null;
 
@@ -81,6 +83,7 @@ namespace Player.Managers
             _cameraInput.ReleaseSettings();
             _cameraRotation.ReleaseSettings();
             _cameraPosition.ReleaseSettings();
+            _cameraMotionManager.Reset();
             _cameraEffectsManager.ReleaseSettings();
         }
 
@@ -115,7 +118,15 @@ namespace Player.Managers
             // effect then returns the final offset position for this frame.
             _cameraEffectsManager.AnchorPosition = _activeCamera.transform.position;
             _cameraEffectsManager.LateUpdateEffects();
-            _activeCamera.transform.position = _cameraEffectsManager.ActiveOffset;
+            var planarVelocity = Vector3.ProjectOnPlane(CharacterMotor.Velocity, CharacterMotor.CharacterUp);
+            var headBobOffset = _cameraMotionManager.Evaluate(
+                planarVelocity,
+                CharacterMotor.GroundingStatus.IsStableOnGround,
+                isInFPS,
+                MotionSettings,
+                Time.deltaTime);
+            _activeCamera.transform.position = _cameraEffectsManager.ActiveOffset +
+                _activeCamera.transform.rotation * headBobOffset;
         }
 
         public void GetCameraReferences(List<CinemachineCamera> cameras)
