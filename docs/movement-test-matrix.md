@@ -33,16 +33,13 @@ This document defines repeatable manual checks for the existing PlayerBrainContr
 
 - [ ] Trigger dash while grounded and while airborne; verify direction, duration, vertical-velocity policy and cooldown.
 
-## Crouch and slide
+## Crouch
 
 - [ ] Hold crouch while stationary; verify the capsule becomes shorter without moving its feet.
 - [ ] Hold crouch while walking; verify the configured crouch speed multiplier.
-- [ ] Hold run until above the slide-start speed, then press crouch; verify slide state and momentum.
-- [ ] Steer during a slide and confirm steering remains on the ground plane.
-- [ ] Verify slide friction and maximum duration end the slide predictably.
 - [ ] Release crouch under a low ceiling; the character must remain crouched rather than clipping through the ceiling.
 - [ ] Move out from under the obstruction; verify the character stands automatically when the capsule fits.
-- [ ] Repeat crouch and slide with keyboard and gamepad.
+- [ ] Repeat crouch with keyboard and gamepad.
 
 ## Air movement
 
@@ -62,9 +59,8 @@ This document defines repeatable manual checks for the existing PlayerBrainContr
 ## Camera motion and input lifecycle
 
 - [ ] Verify TPS camera position and rotation smoothing after switching from FPS.
-- [ ] Verify first-person head-bob only runs while grounded and moving, and smoothly returns to neutral when stopping or jumping.
-- [ ] Disable head-bob in settings and confirm the camera offset returns to zero.
-- [ ] Confirm camera switching does not accumulate positional offset.
+- [ ] Switch FPS/TPS while moving and stationary; verify the camera eases into the new framing without a snap or accumulated offset.
+- [ ] Verify dynamic FOV responds subtly to sprint acceleration and returns smoothly to base FOV when slowing down.
 
 - [ ] Switch FPS/TPS repeatedly while moving and while stationary.
 - [ ] Test zoom and dynamic FOV together; check for cumulative FOV drift.
