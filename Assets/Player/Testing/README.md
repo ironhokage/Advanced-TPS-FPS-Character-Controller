@@ -2,7 +2,7 @@
 
 ## Generate the movement test scene
 
-1. Save your current Unity scene.
+1. Save your current Unity scene. The generator also asks before replacing an existing generated test scene.
 2. Select **Tools → Character Controller → Generate Movement Test Scene**.
 3. Open `Assets/Player/Tests/Scenes/MovementTestScene.unity`.
 4. The builder attempts to instantiate the existing player prefab, then creates flat ground, slopes, stairs, a low-ceiling/ledge area, a landing platform and a KCC moving platform and a swimming trigger volume.
