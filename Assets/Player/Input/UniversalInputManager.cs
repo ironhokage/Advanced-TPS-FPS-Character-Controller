@@ -46,6 +46,7 @@ namespace Player.Input
         public event Action OnDashReleased;
         public event Action OnCamSwitchTriggered;
         public event Action OnCamSwitchReleased;
+        public event Action<string> OnBindingRebound;
 
         public Vector2 MoveInput { get; private set; }
         public Vector2 CameraLookInput { get; private set; }
@@ -82,6 +83,7 @@ namespace Player.Input
             }
 
             _rebindingService = new InputRebindingService(playerInputActions.actions);
+            _rebindingService.OnBindingRebound += actionName => OnBindingRebound?.Invoke(actionName);
             _rebindingService.LoadOverrides();
             RegisterPlayerInputActions();
         }
@@ -294,6 +296,11 @@ namespace Player.Input
         public void StartRebinding(string actionName, int bindingIndex)
         {
             _rebindingService?.StartRebinding(actionName, bindingIndex);
+        }
+
+        public string GetBindingDisplayString(string actionName, int bindingIndex)
+        {
+            return _rebindingService?.GetBindingDisplayString(actionName, bindingIndex) ?? string.Empty;
         }
 
         public void ResetBindingOverrides()
