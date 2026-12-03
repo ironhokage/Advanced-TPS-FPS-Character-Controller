@@ -31,7 +31,11 @@ namespace Player.Managers.Movement
             _settings = settings ?? new CrouchSlideSettings();
 
             if (_motor == null || _motor.Capsule == null)
+            {
+                Debug.LogWarning("Crouch/slide is disabled because the KCC motor capsule is not initialized.");
+                _motor = null;
                 return;
+            }
 
             _standingRadius = _motor.Capsule.radius;
             _standingHeight = _motor.Capsule.height;
@@ -123,6 +127,11 @@ namespace Player.Managers.Movement
             return true;
         }
 
+        public void CancelSlide()
+        {
+            IsSliding = false;
+        }
+
         public void Reset()
         {
             _crouchHeld = false;
@@ -137,8 +146,15 @@ namespace Player.Managers.Movement
 
         private void SetCrouched(bool crouched)
         {
-            if (_motor == null || IsCrouching == crouched)
+            if (_motor == null)
                 return;
+
+            if (IsCrouching == crouched)
+            {
+                if (!crouched)
+                    _standRequested = false;
+                return;
+            }
 
             if (crouched)
             {
@@ -189,6 +205,9 @@ namespace Player.Managers.Movement
             {
                 var hit = _overlapBuffer[i];
                 if (hit == null)
+                    continue;
+
+                if (hit == _motor.GroundingStatus.GroundCollider)
                     continue;
 
                 if (hit.transform == _motor.transform || hit.transform.IsChildOf(_motor.transform))
