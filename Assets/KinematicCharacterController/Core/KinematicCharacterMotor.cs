@@ -422,6 +422,12 @@ namespace KinematicCharacterController
 
         /// <summary>Number of queries that still filled their buffer after any permitted internal growth.</summary>
         public int CollisionQueryBufferSaturationCount { get; private set; }
+
+        /// <summary>Number of times overlap tracking reached its configured safety ceiling.</summary>
+        public int OverlapTrackingSaturationCount { get; private set; }
+
+        /// <summary>Number of times rigidbody projection-hit tracking reached its configured safety ceiling.</summary>
+        public int RigidbodyProjectionHitSaturationCount { get; private set; }
         /// <summary>
         /// The overlaps detected so far during character update
         /// </summary>
@@ -1667,6 +1673,10 @@ namespace KinematicCharacterController
                     _rigidbodyProjectionHitCount++;
                 }
             }
+            else
+            {
+                RigidbodyProjectionHitSaturationCount++;
+            }
         }
 
         public void SetTransientPosition(Vector3 newPos)
@@ -2484,6 +2494,10 @@ namespace KinematicCharacterController
             if (_overlapsCount < _overlaps.Length)
             {
                 _overlaps[_overlapsCount++] = new OverlapResult(normal, collider);
+            }
+            else
+            {
+                OverlapTrackingSaturationCount++;
             }
         }
 
