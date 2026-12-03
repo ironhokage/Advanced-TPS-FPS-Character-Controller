@@ -5,14 +5,17 @@ using UnityEngine.InputSystem;
 namespace Player.Experiments
 {
     /// <summary>
-    /// Optional on-screen diagnostics for movement experiments.
-    /// Attach to the same GameObject as PlayerBrainController and press F3 to toggle.
+    /// Optional on-screen and scene-view diagnostics for movement experiments.
+    /// Attach to the same GameObject as PlayerBrainController and press F3 to toggle the overlay.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class MovementDebugOverlay : MonoBehaviour
     {
         [SerializeField] private PlayerBrainController player;
         [SerializeField] private bool visibleOnStart = true;
+        [SerializeField] private bool drawVelocityAndGroundGizmos = true;
+        [SerializeField, Min(0.1f)] private float velocityGizmoScale = 0.25f;
+        [SerializeField, Min(0.1f)] private float groundNormalGizmoLength = 1.25f;
 
         private bool _visible;
 
@@ -44,17 +47,44 @@ namespace Player.Experiments
             var state = player.PlayerState?.CurrentState?.State;
             var frameTime = Time.unscaledDeltaTime;
             var fps = frameTime > 0f ? 1f / frameTime : 0f;
+            var verticalSpeed = Vector3.Dot(motor.Velocity, motor.CharacterUp);
+            var horizontalSpeed = Vector3.ProjectOnPlane(motor.Velocity, motor.CharacterUp).magnitude;
 
-            GUILayout.BeginArea(new Rect(12f, 12f, 360f, 220f), GUI.skin.box);
+            GUILayout.BeginArea(new Rect(12f, 12f, 380f, 250f), GUI.skin.box);
             GUILayout.Label("MOVEMENT DIAGNOSTICS  [F3]");
             GUILayout.Label($"State: {state?.GetType().Name ?? "Not initialized"}");
             GUILayout.Label($"Speed: {motor.Velocity.magnitude:F2} m/s");
+            GUILayout.Label($"Horizontal / vertical: {horizontalSpeed:F2} / {verticalSpeed:F2} m/s");
             GUILayout.Label($"Velocity: {motor.Velocity}");
             GUILayout.Label($"Grounded: {motor.GroundingStatus.IsStableOnGround}");
             GUILayout.Label($"Found ground: {motor.GroundingStatus.FoundAnyGround}");
             GUILayout.Label($"Ground normal: {motor.GroundingStatus.GroundNormal}");
             GUILayout.Label($"Frame rate: {fps:F0} FPS");
             GUILayout.EndArea();
+        }
+
+        private void OnDrawGizmosSelected()
+        {
+            if (!drawVelocityAndGroundGizmos || !Application.isPlaying)
+                return;
+
+            var activePlayer = player != null ? player : GetComponent<PlayerBrainController>();
+            if (activePlayer == null || activePlayer.Motor == null)
+                return;
+
+            var motor = activePlayer.Motor;
+            var origin = motor.transform.position;
+
+            Gizmos.color = Color.cyan;
+            Gizmos.DrawLine(origin, origin + motor.Velocity * velocityGizmoScale);
+
+            if (motor.GroundingStatus.FoundAnyGround)
+            {
+                Gizmos.color = Color.yellow;
+                Gizmos.DrawLine(
+                    origin,
+                    origin + motor.GroundingStatus.GroundNormal * groundNormalGizmoLength);
+            }
         }
     }
 }
