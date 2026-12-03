@@ -35,7 +35,9 @@ namespace Player.Scripts.Managers
         [Header("Movement Settings")]
         [SerializeField] private WalkSettings walkSettings;
         [SerializeField] private RunSettings runSettings;
+        [SerializeField] private MovementProfile movementProfile;
         [SerializeField] private CrouchSlideSettings crouchSlideSettings = new();
+        [SerializeField] private DashSettings dashSettings = new();
         [SerializeField] private CameraMotionSettings cameraMotionSettings = new();
 
         private readonly KCCMovementCharacterController _kccMovementCharacterController = new();
@@ -116,15 +118,22 @@ namespace Player.Scripts.Managers
                 valid = false;
             }
 
-            if (walkSettings == null)
+            var activeWalkSettings = movementProfile != null && movementProfile.WalkSettings != null
+                ? movementProfile.WalkSettings
+                : walkSettings;
+            var activeRunSettings = movementProfile != null && movementProfile.RunSettings != null
+                ? movementProfile.RunSettings
+                : runSettings;
+
+            if (activeWalkSettings == null)
             {
-                Debug.LogError($"{nameof(PlayerBrainController)} requires WalkSettings.", this);
+                Debug.LogError($"{nameof(PlayerBrainController)} requires WalkSettings or a valid MovementProfile.", this);
                 valid = false;
             }
 
-            if (runSettings == null)
+            if (activeRunSettings == null)
             {
-                Debug.LogError($"{nameof(PlayerBrainController)} requires RunSettings.", this);
+                Debug.LogError($"{nameof(PlayerBrainController)} requires RunSettings or a valid MovementProfile.", this);
                 valid = false;
             }
 
@@ -133,15 +142,22 @@ namespace Player.Scripts.Managers
 
             kccMotor.CharacterController = _kccMovementCharacterController;
 
-            _kccMovementCharacterController.WalkSettings = walkSettings;
-            _kccMovementCharacterController.RunSettings = runSettings;
+            _kccMovementCharacterController.WalkSettings = activeWalkSettings;
+            _kccMovementCharacterController.RunSettings = activeRunSettings;
             _kccMovementCharacterController.MovementHandler = _movementDependency;
             _kccMovementCharacterController.Motor = kccMotor;
 
             _movementDependency.Motor = kccMotor;
             _movementDependency.InputManager = inputManager;
-            _movementDependency.StanceSettings = crouchSlideSettings;
-            _cameraDependency.MotionSettings = cameraMotionSettings;
+            _movementDependency.StanceSettings = movementProfile != null && movementProfile.CrouchSlideSettings != null
+                ? movementProfile.CrouchSlideSettings
+                : crouchSlideSettings;
+            _movementDependency.DashSettings = movementProfile != null && movementProfile.DashSettings != null
+                ? movementProfile.DashSettings
+                : dashSettings;
+            _cameraDependency.MotionSettings = movementProfile != null && movementProfile.CameraMotionSettings != null
+                ? movementProfile.CameraMotionSettings
+                : cameraMotionSettings;
             _cameraDependency.CharacterMotor = kccMotor;
 
             return true;
@@ -257,6 +273,8 @@ namespace Player.Scripts.Managers
         public StateMachine PlayerState => _kccMovementCharacterController.PlayerStateMachine;
         public bool IsCrouching => _movementDependency.IsCrouching;
         public bool IsSliding => _movementDependency.IsSliding;
+        public bool IsDashing => _movementDependency.IsDashing;
+        public bool IsSwimming => _movementDependency.IsSwimming;
         public float LastLandingSpeed => _kccMovementCharacterController.LastLandingSpeed;
         public float ClampedDeltaTime => Mathf.Clamp(Time.deltaTime, 0f, 0.033f);
         #endregion
