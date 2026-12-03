@@ -1,17 +1,16 @@
-﻿using System;
 using System.Collections.Generic;
-using System.Runtime.CompilerServices;
 using UnityEngine;
 
 namespace KinematicCharacterController
 {
     /// <summary>
-    /// The system that manages the simulation of KinematicCharacterMotor and PhysicsMover
+    /// Coordinates the fixed-step simulation and render interpolation of character motors and physics movers.
     /// </summary>
     [DefaultExecutionOrder(-100)]
     public class KinematicCharacterSystem : MonoBehaviour
     {
         private static KinematicCharacterSystem _instance;
+        private static bool _ownsSettings;
 
         public static List<KinematicCharacterMotor> CharacterMotors = new List<KinematicCharacterMotor>();
         public static List<PhysicsMover> PhysicsMovers = new List<PhysicsMover>();
@@ -22,155 +21,258 @@ namespace KinematicCharacterController
         public static KCCSettings Settings;
 
         /// <summary>
-        /// Creates a KinematicCharacterSystem instance if there isn't already one
+        /// Resets runtime-only state when entering Play Mode, including when domain reload is disabled.
+        /// Active scene components are discovered again by EnsureCreation.
+        /// </summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticState()
+        {
+            _instance = null;
+            _ownsSettings = false;
+            Settings = null;
+            CharacterMotors.Clear();
+            PhysicsMovers.Clear();
+            _lastCustomInterpolationStartTime = -1f;
+            _lastCustomInterpolationDeltaTime = -1f;
+        }
+
+        /// <summary>
+        /// Ensures that exactly one active system exists and that runtime settings are initialized.
         /// </summary>
         public static void EnsureCreation()
         {
             if (_instance == null)
             {
-                GameObject systemGameObject = new GameObject("KinematicCharacterSystem");
-                _instance = systemGameObject.AddComponent<KinematicCharacterSystem>();
+                KinematicCharacterSystem existingSystem = FindFirstObjectByType<KinematicCharacterSystem>();
+                if (existingSystem != null && existingSystem.isActiveAndEnabled)
+                {
+                    _instance = existingSystem;
+                }
+                else
+                {
+                    GameObject systemGameObject = new GameObject("KinematicCharacterSystem");
+                    systemGameObject.hideFlags = HideFlags.NotEditable;
+                    _instance = systemGameObject.AddComponent<KinematicCharacterSystem>();
+                    _instance.hideFlags = HideFlags.NotEditable;
 
-                systemGameObject.hideFlags = HideFlags.NotEditable;
-                _instance.hideFlags = HideFlags.NotEditable;
+                    if (Application.isPlaying)
+                    {
+                        DontDestroyOnLoad(systemGameObject);
+                    }
+                }
+            }
 
+            EnsureSettings();
+        }
+
+        private static void EnsureSettings()
+        {
+            if (Settings == null)
+            {
                 Settings = ScriptableObject.CreateInstance<KCCSettings>();
-
-                GameObject.DontDestroyOnLoad(systemGameObject);
+                Settings.hideFlags = HideFlags.HideAndDontSave;
+                _ownsSettings = true;
             }
         }
 
         /// <summary>
-        /// Gets the KinematicCharacterSystem instance if any
+        /// Gets the active system instance, if one has been created.
         /// </summary>
-        /// <returns></returns>
         public static KinematicCharacterSystem GetInstance()
         {
             return _instance;
         }
 
         /// <summary>
-        /// Sets the maximum capacity of the character motors list, to prevent allocations when adding characters
+        /// Sets the maximum capacity of the character motors list, without shrinking below its current count.
         /// </summary>
-        /// <param name="capacity"></param>
         public static void SetCharacterMotorsCapacity(int capacity)
         {
-            if (capacity < CharacterMotors.Count)
-            {
-                capacity = CharacterMotors.Count;
-            }
-            CharacterMotors.Capacity = capacity;
+            CharacterMotors.Capacity = Mathf.Max(capacity, CharacterMotors.Count);
         }
 
         /// <summary>
-        /// Registers a KinematicCharacterMotor into the system
+        /// Registers a character motor. Repeated registration is ignored.
         /// </summary>
         public static void RegisterCharacterMotor(KinematicCharacterMotor motor)
         {
-            CharacterMotors.Add(motor);
+            if (motor != null && !CharacterMotors.Contains(motor))
+            {
+                CharacterMotors.Add(motor);
+            }
         }
 
         /// <summary>
-        /// Unregisters a KinematicCharacterMotor from the system
+        /// Unregisters a character motor. Safe to call more than once.
         /// </summary>
         public static void UnregisterCharacterMotor(KinematicCharacterMotor motor)
         {
-            CharacterMotors.Remove(motor);
+            if (motor != null)
+            {
+                CharacterMotors.Remove(motor);
+            }
         }
 
         /// <summary>
-        /// Sets the maximum capacity of the physics movers list, to prevent allocations when adding movers
+        /// Sets the maximum capacity of the physics movers list, without shrinking below its current count.
         /// </summary>
-        /// <param name="capacity"></param>
         public static void SetPhysicsMoversCapacity(int capacity)
         {
-            if (capacity < PhysicsMovers.Count)
-            {
-                capacity = PhysicsMovers.Count;
-            }
-            PhysicsMovers.Capacity = capacity;
+            PhysicsMovers.Capacity = Mathf.Max(capacity, PhysicsMovers.Count);
         }
 
         /// <summary>
-        /// Registers a PhysicsMover into the system
+        /// Registers a physics mover. Repeated registration is ignored.
         /// </summary>
         public static void RegisterPhysicsMover(PhysicsMover mover)
         {
-            PhysicsMovers.Add(mover);
+            if (mover == null)
+            {
+                return;
+            }
 
-            mover.Rigidbody.interpolation = RigidbodyInterpolation.None;
+            if (!mover.Rigidbody)
+            {
+                mover.ValidateData();
+            }
+
+            if (!mover.Rigidbody)
+            {
+                Debug.LogError("Cannot register a PhysicsMover without a Rigidbody.", mover);
+                return;
+            }
+
+            if (!PhysicsMovers.Contains(mover))
+            {
+                PhysicsMovers.Add(mover);
+                mover.Rigidbody.interpolation = RigidbodyInterpolation.None;
+            }
         }
 
         /// <summary>
-        /// Unregisters a PhysicsMover from the system
+        /// Unregisters a physics mover. Safe to call more than once.
         /// </summary>
         public static void UnregisterPhysicsMover(PhysicsMover mover)
         {
-            PhysicsMovers.Remove(mover);
-        }
-
-        // This is to prevent duplicating the singleton gameobject on script recompiles
-        private void OnDisable()
-        {
-            Destroy(this.gameObject);
+            if (mover != null)
+            {
+                PhysicsMovers.Remove(mover);
+            }
         }
 
         private void Awake()
         {
+            if (_instance != null && _instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+
             _instance = this;
+            EnsureSettings();
+        }
+
+        private void OnEnable()
+        {
+            if (_instance == null)
+            {
+                _instance = this;
+                EnsureSettings();
+            }
+            else if (_instance != this)
+            {
+                Destroy(gameObject);
+            }
+        }
+
+        private void OnDisable()
+        {
+            if (_instance == this)
+            {
+                _instance = null;
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (_instance == this)
+            {
+                _instance = null;
+            }
+
+            if (_ownsSettings && Settings != null)
+            {
+                if (Application.isPlaying)
+                {
+                    Destroy(Settings);
+                }
+                else
+                {
+                    DestroyImmediate(Settings);
+                }
+
+                Settings = null;
+                _ownsSettings = false;
+            }
         }
 
         private void FixedUpdate()
         {
-            if (Settings.AutoSimulation)
+            if (Settings == null || !Settings.AutoSimulation)
             {
-                float deltaTime = Time.deltaTime;
+                return;
+            }
 
-                if (Settings.Interpolate)
-                {
-                    PreSimulationInterpolationUpdate(deltaTime);
-                }
+            float deltaTime = Time.fixedDeltaTime;
+            if (Settings.Interpolate)
+            {
+                PreSimulationInterpolationUpdate(deltaTime);
+            }
 
-                Simulate(deltaTime, CharacterMotors, PhysicsMovers);
+            Simulate(deltaTime, CharacterMotors, PhysicsMovers);
 
-                if (Settings.Interpolate)
-                {
-                    PostSimulationInterpolationUpdate(deltaTime);
-                }
+            if (Settings.Interpolate)
+            {
+                PostSimulationInterpolationUpdate(deltaTime);
             }
         }
 
         private void LateUpdate()
         {
-            if (Settings.Interpolate)
+            if (Settings != null && Settings.Interpolate && _lastCustomInterpolationDeltaTime > 0f)
             {
                 CustomInterpolationUpdate();
             }
         }
 
         /// <summary>
-        /// Remembers the point to interpolate from for KinematicCharacterMotors and PhysicsMovers
+        /// Remembers the point to interpolate from for character motors and physics movers.
         /// </summary>
         public static void PreSimulationInterpolationUpdate(float deltaTime)
         {
-            // Save pre-simulation poses and place transform at transient pose
             for (int i = 0; i < CharacterMotors.Count; i++)
             {
                 KinematicCharacterMotor motor = CharacterMotors[i];
+                if (motor == null || motor.Transform == null)
+                {
+                    continue;
+                }
 
                 motor.InitialTickPosition = motor.TransientPosition;
                 motor.InitialTickRotation = motor.TransientRotation;
-
                 motor.Transform.SetPositionAndRotation(motor.TransientPosition, motor.TransientRotation);
             }
 
             for (int i = 0; i < PhysicsMovers.Count; i++)
             {
                 PhysicsMover mover = PhysicsMovers[i];
+                if (mover == null || mover.Transform == null || mover.Rigidbody == null)
+                {
+                    continue;
+                }
 
                 mover.InitialTickPosition = mover.TransientPosition;
                 mover.InitialTickRotation = mover.TransientRotation;
-
                 mover.Transform.SetPositionAndRotation(mover.TransientPosition, mover.TransientRotation);
                 mover.Rigidbody.position = mover.TransientPosition;
                 mover.Rigidbody.rotation = mover.TransientRotation;
@@ -178,116 +280,149 @@ namespace KinematicCharacterController
         }
 
         /// <summary>
-        /// Ticks characters and/or movers
+        /// Ticks movers and characters in the required simulation order.
         /// </summary>
         public static void Simulate(float deltaTime, List<KinematicCharacterMotor> motors, List<PhysicsMover> movers)
         {
+            if (deltaTime <= 0f || motors == null || movers == null)
+            {
+                return;
+            }
+
             int characterMotorsCount = motors.Count;
             int physicsMoversCount = movers.Count;
 
-#pragma warning disable 0162
-            // Update PhysicsMover velocities
-            for (int i = 0; i < physicsMoversCount; i++)
-            {
-                movers[i].VelocityUpdate(deltaTime);
-            }
-
-            // Character controller update phase 1
-            for (int i = 0; i < characterMotorsCount; i++)
-            {
-                motors[i].UpdatePhase1(deltaTime);
-            }
-
-            // Simulate PhysicsMover displacement
+            // Phase 1: calculate mover goals and update character movement/grounding.
             for (int i = 0; i < physicsMoversCount; i++)
             {
                 PhysicsMover mover = movers[i];
+                if (mover != null && mover.MoverController != null)
+                {
+                    mover.VelocityUpdate(deltaTime);
+                }
+            }
+
+            for (int i = 0; i < characterMotorsCount; i++)
+            {
+                KinematicCharacterMotor motor = motors[i];
+                if (motor != null && motor.CharacterController != null)
+                {
+                    motor.UpdatePhase1(deltaTime);
+                }
+            }
+
+            // Apply mover goals before character phase 2 so characters collide with their new poses.
+            for (int i = 0; i < physicsMoversCount; i++)
+            {
+                PhysicsMover mover = movers[i];
+                if (mover == null || mover.Transform == null || mover.Rigidbody == null)
+                {
+                    continue;
+                }
 
                 mover.Transform.SetPositionAndRotation(mover.TransientPosition, mover.TransientRotation);
                 mover.Rigidbody.position = mover.TransientPosition;
                 mover.Rigidbody.rotation = mover.TransientRotation;
             }
 
-            // Character controller update phase 2 and move
+            // Phase 2: resolve character movement against the updated world.
             for (int i = 0; i < characterMotorsCount; i++)
             {
                 KinematicCharacterMotor motor = motors[i];
+                if (motor == null || motor.CharacterController == null || motor.Transform == null)
+                {
+                    continue;
+                }
 
                 motor.UpdatePhase2(deltaTime);
-
                 motor.Transform.SetPositionAndRotation(motor.TransientPosition, motor.TransientRotation);
             }
-#pragma warning restore 0162
         }
 
         /// <summary>
-        /// Initiates the interpolation for KinematicCharacterMotors and PhysicsMovers
+        /// Initiates interpolation for character motors and physics movers after a simulation tick.
         /// </summary>
         public static void PostSimulationInterpolationUpdate(float deltaTime)
         {
+            if (deltaTime <= 0f)
+            {
+                return;
+            }
+
             _lastCustomInterpolationStartTime = Time.time;
             _lastCustomInterpolationDeltaTime = deltaTime;
 
-            // Return interpolated roots to their initial poses
             for (int i = 0; i < CharacterMotors.Count; i++)
             {
                 KinematicCharacterMotor motor = CharacterMotors[i];
-
-                motor.Transform.SetPositionAndRotation(motor.InitialTickPosition, motor.InitialTickRotation);
+                if (motor != null && motor.Transform != null)
+                {
+                    motor.Transform.SetPositionAndRotation(motor.InitialTickPosition, motor.InitialTickRotation);
+                }
             }
 
             for (int i = 0; i < PhysicsMovers.Count; i++)
             {
                 PhysicsMover mover = PhysicsMovers[i];
+                if (mover == null || mover.Transform == null || mover.Rigidbody == null)
+                {
+                    continue;
+                }
 
                 if (mover.MoveWithPhysics)
                 {
                     mover.Rigidbody.position = mover.InitialTickPosition;
                     mover.Rigidbody.rotation = mover.InitialTickRotation;
-
                     mover.Rigidbody.MovePosition(mover.TransientPosition);
                     mover.Rigidbody.MoveRotation(mover.TransientRotation);
                 }
                 else
                 {
-                    mover.Rigidbody.position = (mover.TransientPosition);
-                    mover.Rigidbody.rotation = (mover.TransientRotation);
+                    mover.Rigidbody.position = mover.TransientPosition;
+                    mover.Rigidbody.rotation = mover.TransientRotation;
                 }
             }
         }
 
         /// <summary>
-        /// Handles per-frame interpolation
+        /// Handles per-frame interpolation between the previous and current simulation poses.
         /// </summary>
         private static void CustomInterpolationUpdate()
         {
-            float interpolationFactor = Mathf.Clamp01((Time.time - _lastCustomInterpolationStartTime) / _lastCustomInterpolationDeltaTime);
+            float interpolationFactor = Mathf.Clamp01(
+                (Time.time - _lastCustomInterpolationStartTime) / _lastCustomInterpolationDeltaTime);
 
-            // Handle characters interpolation
             for (int i = 0; i < CharacterMotors.Count; i++)
             {
                 KinematicCharacterMotor motor = CharacterMotors[i];
+                if (motor == null || motor.Transform == null)
+                {
+                    continue;
+                }
 
                 motor.Transform.SetPositionAndRotation(
                     Vector3.Lerp(motor.InitialTickPosition, motor.TransientPosition, interpolationFactor),
                     Quaternion.Slerp(motor.InitialTickRotation, motor.TransientRotation, interpolationFactor));
             }
 
-            // Handle PhysicsMovers interpolation
             for (int i = 0; i < PhysicsMovers.Count; i++)
             {
                 PhysicsMover mover = PhysicsMovers[i];
-                
+                if (mover == null || mover.Transform == null)
+                {
+                    continue;
+                }
+
                 mover.Transform.SetPositionAndRotation(
                     Vector3.Lerp(mover.InitialTickPosition, mover.TransientPosition, interpolationFactor),
                     Quaternion.Slerp(mover.InitialTickRotation, mover.TransientRotation, interpolationFactor));
 
-                Vector3 newPos = mover.Transform.position;
-                Quaternion newRot = mover.Transform.rotation;
-                mover.PositionDeltaFromInterpolation = newPos - mover.LatestInterpolationPosition;
-                mover.RotationDeltaFromInterpolation = Quaternion.Inverse(mover.LatestInterpolationRotation) * newRot;
-                mover.LatestInterpolationPosition = newPos;
-                mover.LatestInterpolationRotation = newRot;
+                Vector3 newPosition = mover.Transform.position;
+                Quaternion newRotation = mover.Transform.rotation;
+                mover.PositionDeltaFromInterpolation = newPosition - mover.LatestInterpolationPosition;
+                mover.RotationDeltaFromInterpolation = Quaternion.Inverse(mover.LatestInterpolationRotation) * newRotation;
+                mover.LatestInterpolationPosition = newPosition;
+                mover.LatestInterpolationRotation = newRotation;
             }
         }
     }
