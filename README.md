@@ -14,7 +14,7 @@ The long-term feel target is to learn from **Cyberpunk 2077** and **Mirror's Edg
 - **Easy to control:** input should be predictable, responsive, and forgiving. The player should feel in charge, not fight the controller.
 - **Expressive:** sprinting, jumping, turning, and landing should each have a distinct, readable feel.
 
-These games are references for feel and design study, not a feature checklist or a promise to reproduce their systems. The goal is a controller with its own identity.
+These games are references for feel and design study, not a feature checklist or a promise to reproduce their systems. The third-person camera also studies Red Dead Redemption 2's deliberate over-the-shoulder framing and composed perspective changes. The goal is a controller with its own identity.
 
 ## Keep the controller
 
