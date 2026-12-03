@@ -1,0 +1,66 @@
+# Kinematic Character Controller architecture
+
+This repository includes the Kinematic Character Controller (KCC) source under `Assets/KinematicCharacterController`. The core simulation is coordinated by `KinematicCharacterSystem`, while gameplay policy is supplied through `ICharacterController` and moving-platform behavior through `IMoverController`.
+
+## Runtime ownership
+
+- **KinematicCharacterSystem** owns the active motor and mover registries, drives automatic fixed-step simulation, and performs render interpolation.
+- **KinematicCharacterMotor** owns a character capsule, transient pose, collision solving, grounding, and attached-rigidbody state.
+- **PhysicsMover** owns a kinematic Rigidbody's transient pose and derives linear/angular velocity from its controller's target pose.
+- **ICharacterController** supplies character rotation/velocity and collision/grounding policy.
+- **IMoverController** supplies a moving platform's target world pose.
+
+A motor needs a `CapsuleCollider` and a configured `ICharacterController` assigned to `CharacterController`. A mover needs a `Rigidbody` and an `IMoverController` assigned to `MoverController`.
+
+## Fixed-step simulation order
+
+With `KCCSettings.AutoSimulation` enabled, the system simulates from `FixedUpdate`:
+
+1. **Pre-simulation interpolation:** remember the previous transient poses and temporarily restore transforms to those poses.
+2. **Mover velocity update:** each `PhysicsMover` asks its `IMoverController` for a goal pose and derives linear/angular velocity.
+3. **Character phase one:** each motor calls `BeforeCharacterUpdate`, processes queued position changes and initial overlaps, probes ground, calls `PostGroundingUpdate`, and resolves attached-rigidbody state/motion.
+4. **Apply mover goals:** move each mover's Transform and Rigidbody to its transient target pose.
+5. **Character phase two:** each motor calls `UpdateRotation`, applies queued rotation, resolves overlaps caused by rotation/movers, calls `UpdateVelocity`, performs the movement sweep, processes rigidbody interactions, then calls `AfterCharacterUpdate`.
+6. **Post-simulation interpolation:** restore previous render poses and schedule mover Rigidbody motion when physics interpolation is enabled.
+7. **Render interpolation:** in `LateUpdate`, blend character and mover Transforms between the previous and current fixed-step poses.
+
+When automatic simulation is disabled, the host is responsible for calling the public simulation/interpolation methods in a compatible order. Avoid mixing manual and automatic simulation.
+
+## Extension callback guide
+
+### ICharacterController
+
+- `BeforeCharacterUpdate(deltaTime)`: prepare per-tick gameplay state before motor movement.
+- `UpdateRotation(ref currentRotation, deltaTime)`: provide the character's desired rotation during phase two.
+- `UpdateVelocity(ref currentVelocity, deltaTime)`: provide the character's desired base velocity during phase two.
+- `PostGroundingUpdate(deltaTime)`: react to the newly computed grounding report before attached-platform movement is applied.
+- `AfterCharacterUpdate(deltaTime)`: react after movement and collision processing is complete.
+- `IsColliderValidForCollisions(collider)`: exclude colliders from motor queries.
+- `OnGroundHit(...)` and `OnMovementHit(...)`: inspect hits and the initial stability report.
+- `ProcessHitStabilityReport(...)`: customize the final stability decision for a hit.
+- `OnDiscreteCollisionDetected(collider)`: receive discrete collision notifications when enabled.
+
+Assign the controller before the first simulation tick. Keep callback work deterministic and avoid changing the motor's Transform directly during the simulation; use the motor's movement/rotation APIs or update its velocity/rotation through the callbacks.
+
+### IMoverController
+
+- `UpdateMovement(out goalPosition, out goalRotation, deltaTime)`: return the mover's desired world-space pose for this fixed step.
+- The motor system derives linear and angular velocity from the previous transient pose to this goal.
+- Do not move the Transform or Rigidbody directly inside the callback; return the target pose instead.
+
+## Lifecycle and registration
+
+Motors and movers register from `OnEnable` and unregister from `OnDisable`. Registration is idempotent so repeated enable/registration paths do not add duplicate entries. The system initializes its settings even when a scene contains a manually placed system component.
+
+The system also resets runtime-only singleton/interpolation state at the start of a play session and rebuilds registries after scene loading. This is important when Enter Play Mode Options disable domain or scene reload. Destroyed Unity objects are ignored during simulation/interpolation.
+
+## Testing checklist
+
+The EditMode suite includes lifecycle regression coverage for:
+
+- singleton creation and settings initialization;
+- idempotent motor registration and unregister-on-disable;
+- idempotent mover registration and unregister-on-disable;
+- null registry entries and non-positive simulation delta time.
+
+Physics behavior still needs Play Mode validation in the Unity Editor. See the KCC maintenance PRs for the specific rotating-platform, collision, and performance scenarios as they are added.
