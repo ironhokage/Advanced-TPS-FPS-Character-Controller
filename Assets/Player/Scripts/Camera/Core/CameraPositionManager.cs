@@ -19,6 +19,10 @@ namespace Player.Scripts.Camera.Core
         private Vector3 _smoothedTpsPosition;
         private bool _wasInFps = true;
         private GameObject _lastCameraObject;
+        private bool _isModeTransitioning;
+        private Vector3 _transitionStartPosition;
+        private Quaternion _transitionStartRotation;
+        private float _transitionElapsed;
 
         public UniTask<CameraPositionSettings> InstantiateAsync() => InstantiateAsync(CancellationToken.None);
 
@@ -51,11 +55,21 @@ namespace Player.Scripts.Camera.Core
         public void ReleaseSettings()
         {
             PositionSettings = null;
+            _isModeTransitioning = false;
+            _hasSmoothedTpsPosition = false;
             if (!_hasSettingsHandle)
                 return;
             if (_settingsHandle.IsValid())
                 Addressables.Release(_settingsHandle);
             _hasSettingsHandle = false;
+        }
+
+        public void BeginModeTransition(Vector3 sourcePosition, Quaternion sourceRotation)
+        {
+            _transitionStartPosition = sourcePosition;
+            _transitionStartRotation = sourceRotation;
+            _transitionElapsed = 0f;
+            _isModeTransitioning = true;
         }
 
         public void ComputeCameraPositionCoordinates(
@@ -79,6 +93,27 @@ namespace Player.Scripts.Camera.Core
                 CalculateFPSPosition(cameraObject, characterTransform);
             else
                 CalculateTPSPosition(cameraObject, characterTransform, smoothedYaw, smoothedPitch);
+
+            ApplyModeTransition(cameraObject);
+        }
+
+        private void ApplyModeTransition(GameObject cameraObject)
+        {
+            if (!_isModeTransitioning || cameraObject == null)
+                return;
+
+            var duration = Mathf.Max(0.05f, PositionSettings.ModeTransitionDuration);
+            _transitionElapsed += Mathf.Max(0f, Time.deltaTime);
+            var t = Mathf.Clamp01(_transitionElapsed / duration);
+            var eased = Mathf.SmoothStep(0f, 1f, t);
+            var targetPosition = cameraObject.transform.position;
+            var targetRotation = cameraObject.transform.rotation;
+
+            cameraObject.transform.position = Vector3.Lerp(_transitionStartPosition, targetPosition, eased);
+            cameraObject.transform.rotation = Quaternion.Slerp(_transitionStartRotation, targetRotation, eased);
+
+            if (t >= 1f)
+                _isModeTransitioning = false;
         }
 
         private void CalculateFPSPosition(GameObject cameraObject, Transform characterTransform)
