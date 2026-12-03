@@ -11,7 +11,17 @@ namespace Player.Testing
         public KinematicCharacterMotor Motor { get; set; }
         public float Speed = 2f;
         public float TurnRate = 0.8f;
-        public float PhaseOffset;
+        private float _phaseOffset;
+        public float PhaseOffset
+        {
+            get { return _phaseOffset; }
+            set
+            {
+                _phaseOffset = value;
+                _phase = value;
+                UpdateDirection();
+            }
+        }
 
         private float _phase;
         private Vector3 _movementDirection = Vector3.forward;
