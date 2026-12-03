@@ -61,6 +61,7 @@ namespace Player.Experiments
             GUILayout.Label($"Horizontal / vertical: {horizontalSpeed:F2} / {verticalSpeed:F2} m/s");
             GUILayout.Label($"Velocity: {motor.Velocity}");
             GUILayout.Label($"Grounded: {motor.GroundingStatus.IsStableOnGround}");
+            GUILayout.Label($"Last landing impact: {player.LastLandingSpeed:F2} m/s");
             GUILayout.Label($"Crouching / sliding: {player.IsCrouching} / {player.IsSliding}");
             GUILayout.Label($"Found ground: {motor.GroundingStatus.FoundAnyGround}");
             GUILayout.Label($"Ground normal: {motor.GroundingStatus.GroundNormal}");
