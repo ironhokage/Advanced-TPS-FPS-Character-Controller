@@ -117,7 +117,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7177965841952277244}
-    - component: {fileID: 8513968531717030231}
+  - component: {fileID: 8513968531717030231}
   - component: {fileID: 447582699686856592}
   m_Layer: 0
   m_Name: KCCMotor
