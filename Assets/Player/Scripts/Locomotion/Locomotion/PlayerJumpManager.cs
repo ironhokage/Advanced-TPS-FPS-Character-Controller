@@ -27,8 +27,19 @@ namespace Player.Locomotion.Locomotion
 
         public bool CanJump;
 
-        public async UniTask<JumpSettings> InitializeJumpSett(CancellationToken cancellationToken = default)
+        public async UniTask<JumpSettings> InitializeJumpSett(
+            CancellationToken cancellationToken = default,
+            JumpSettings settingsOverride = null)
         {
+            if (settingsOverride != null)
+            {
+                Settings = settingsOverride;
+                IsJumpActive = false;
+                _jumpBufferCounter = 0f;
+                _coyoteTimeCounter = 0f;
+                return Settings;
+            }
+
             try
             {
                 _settingsHandle = Addressables.LoadAssetAsync<JumpSettings>("JumpSettings");
