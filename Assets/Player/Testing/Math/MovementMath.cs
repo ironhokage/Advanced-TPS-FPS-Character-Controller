@@ -11,6 +11,26 @@ namespace Player.Testing.Math
             return Mathf.Max(minimumHeight, standingHeight * Mathf.Clamp(heightRatio, 0.35f, 1f));
         }
 
+        public static float AdvanceTimer(float remaining, float deltaTime)
+        {
+            return Mathf.Max(0f, remaining - Mathf.Max(0f, deltaTime));
+        }
+
+        public static bool IsWithinCoyoteWindow(float remaining)
+        {
+            return remaining > 0f;
+        }
+
+        public static bool ShouldConsumeJumpBuffer(float remaining, bool isStableOnGround)
+        {
+            return remaining > 0f && isStableOnGround;
+        }
+
+        public static float CalculateLandingImpactSpeed(float previousVerticalSpeed)
+        {
+            return Mathf.Max(0f, -previousVerticalSpeed);
+        }
+
         public static float CalculateSlideSpeed(float currentSpeed, float friction, float deltaTime)
         {
             return Mathf.Max(0f, currentSpeed - Mathf.Max(0f, friction) * Mathf.Max(0f, deltaTime));
