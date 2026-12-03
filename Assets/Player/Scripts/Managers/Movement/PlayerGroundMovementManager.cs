@@ -65,6 +65,8 @@ namespace Player.Managers.Movement
         #endregion
 
         #region Initialization
+        public UniTask<MovementSettings> Initialize() => Initialize(CancellationToken.None, null);
+
         public async UniTask<MovementSettings> Initialize(
             CancellationToken cancellationToken = default,
             MovementSettings settingsOverride = null)
