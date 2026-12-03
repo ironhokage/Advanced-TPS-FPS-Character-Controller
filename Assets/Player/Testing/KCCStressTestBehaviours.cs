@@ -83,7 +83,7 @@ namespace Player.Testing
     /// </summary>
     public sealed class KCCStressTestMoverController : MonoBehaviour, IMoverController
     {
-        public Vector3 PositionAmplitude = new Vector3(0f, 0.35f, 0f);
+        public Vector3 PositionAmplitude = new Vector3(1.5f, 0.35f, 0f);
         public float RotationSpeedDegrees = 35f;
 
         private Vector3 _initialPosition;
