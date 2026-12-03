@@ -48,6 +48,14 @@ Assign the controller before the first simulation tick. Keep callback work deter
 - The motor system derives linear and angular velocity from the previous transient pose to this goal.
 - Do not move the Transform or Rigidbody directly inside the callback; return the target pose instead.
 
+## Physics mover rotation, momentum and teleports
+
+A mover's angular velocity is represented as a world-space axis-angle vector in radians per second. The motor converts that vector to an angle-axis quaternion when calculating the linear velocity of a point offset from the mover's center of mass and when rotating a character carried by the mover. This avoids treating angular-velocity components as independent Euler angles, which is incorrect for arbitrary rotation axes.
+
+`PhysicsMover.SetPosition`, `SetRotation` and `SetPositionAndRotation` are immediate pose changes, not simulated movement. They update the matching interpolation baseline and clear the corresponding velocity component so a teleport does not create an artificial carry velocity or a visual interpolation from the old pose. `ApplyState` restores the velocities explicitly after applying the pose.
+
+If a mover has no `IMoverController`, or receives a non-positive simulation delta time, its cached linear and angular velocities are cleared rather than left over from an earlier tick.
+
 ## Lifecycle and registration
 
 Motors and movers register from `OnEnable` and unregister from `OnDisable`. Registration is idempotent so repeated enable/registration paths do not add duplicate entries. The system initializes its settings even when a scene contains a manually placed system component.
