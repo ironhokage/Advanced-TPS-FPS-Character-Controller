@@ -171,7 +171,7 @@
                 {
                     "name": "",
                     "id": "8274023d-e16e-4c34-9b70-a2e2e70b6865",
-                    "path": "<Keyboard>/f",
+                    "path": "<Keyboard>/space",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
@@ -215,7 +215,7 @@
                 {
                     "name": "",
                     "id": "738ff7c0-1bb5-466e-bde7-c69d68f11e09",
-                    "path": "<Keyboard>/space",
+                    "path": "<Keyboard>/leftAlt",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
