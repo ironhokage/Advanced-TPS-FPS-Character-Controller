@@ -2,7 +2,8 @@
   "name": "Player.Movement.Tests",
   "rootNamespace": "Player.Tests",
   "references": [
-    "Player.Movement.Math"
+    "Player.Movement.Math",
+    "KCC.Core"
   ],
   "includePlatforms": [
     "Editor"
