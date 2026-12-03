@@ -33,6 +33,16 @@ namespace Player.Editor
             CreatePrimitive("Low Ceiling", PrimitiveType.Cube, new Vector3(0f, 3.2f, 12f), new Vector3(4f, 0.25f, 3f), Quaternion.identity);
             CreatePrimitive("Landing Platform", PrimitiveType.Cube, new Vector3(10f, 1f, 14f), new Vector3(5f, 0.5f, 5f), Quaternion.identity);
 
+            var waterObject = CreatePrimitive("Swimming Test Volume", PrimitiveType.Cube,
+                new Vector3(0f, 1.5f, 25f), new Vector3(10f, 3f, 10f), Quaternion.identity);
+            var waterCollider = waterObject.GetComponent<BoxCollider>();
+            waterCollider.isTrigger = true;
+            var swimmingVolume = waterObject.AddComponent<SwimmingVolume>();
+            var serializedWater = new SerializedObject(swimmingVolume);
+            serializedWater.FindProperty("volumeCollider").objectReferenceValue = waterCollider;
+            serializedWater.FindProperty("SurfaceOffset").floatValue = 1.5f;
+            serializedWater.ApplyModifiedPropertiesWithoutUndo();
+
             var moverObject = CreatePrimitive("Moving Platform", PrimitiveType.Cube,
                 new Vector3(-12f, 1f, 14f), new Vector3(4f, 0.5f, 4f), Quaternion.identity);
             var body = moverObject.AddComponent<Rigidbody>();
