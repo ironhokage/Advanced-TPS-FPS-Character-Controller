@@ -1,5 +1,7 @@
 using Player.Managers.Movement;
 using Player.Scripts.Camera.Core;
+using Player.Scripts.PlayerSettings.Movement;
+using Player.PlayerSettings.Jump;
 using UnityEngine;
 
 namespace Player.PlayerSettings.Movement
@@ -8,6 +10,9 @@ namespace Player.PlayerSettings.Movement
     [CreateAssetMenu(fileName = "MovementProfile", menuName = "Character Controller/Movement Profile")]
     public sealed class MovementProfile : ScriptableObject
     {
+        public MovementSettings GroundMovementSettings;
+        public InAirMovementSettings InAirMovementSettings;
+        public JumpSettings JumpSettings;
         public WalkSettings WalkSettings;
         public RunSettings RunSettings;
         public CrouchSlideSettings CrouchSlideSettings = new();
