@@ -21,6 +21,23 @@ namespace Player.Tests
         }
 
         [Test]
+        public void CoyoteWindowAndJumpBufferRespectTheirBoundaries()
+        {
+            Assert.That(MovementMath.IsWithinCoyoteWindow(0.001f), Is.True);
+            Assert.That(MovementMath.IsWithinCoyoteWindow(0f), Is.False);
+            Assert.That(MovementMath.ShouldConsumeJumpBuffer(0.1f, true), Is.True);
+            Assert.That(MovementMath.ShouldConsumeJumpBuffer(0.1f, false), Is.False);
+            Assert.That(MovementMath.AdvanceTimer(0.1f, 0.2f), Is.Zero);
+        }
+
+        [Test]
+        public void LandingImpactUsesOnlyDownwardVerticalSpeed()
+        {
+            Assert.That(MovementMath.CalculateLandingImpactSpeed(-8f), Is.EqualTo(8f));
+            Assert.That(MovementMath.CalculateLandingImpactSpeed(3f), Is.Zero);
+        }
+
+        [Test]
         public void SlideFrictionReducesSpeedWithoutGoingNegative()
         {
             Assert.That(MovementMath.CalculateSlideSpeed(8f, 4f, 0.5f), Is.EqualTo(6f).Within(0.0001f));
