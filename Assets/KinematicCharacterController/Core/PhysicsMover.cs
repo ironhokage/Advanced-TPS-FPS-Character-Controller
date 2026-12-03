@@ -253,8 +253,29 @@ namespace KinematicCharacterController
             {
                 Velocity = (TransientPosition - InitialSimulationPosition) / deltaTime;
                                 
-                Quaternion rotationFromCurrentToGoal = TransientRotation * (Quaternion.Inverse(InitialSimulationRotation));
-                AngularVelocity = (Mathf.Deg2Rad * rotationFromCurrentToGoal.eulerAngles) / deltaTime;
+                Quaternion rotationFromCurrentToGoal = TransientRotation * Quaternion.Inverse(InitialSimulationRotation);
+
+                // Use the shortest quaternion arc. Euler angles wrap at 360 degrees,
+                // which can turn a small negative rotation into an almost-360-degree
+                // positive rotation and produce an enormous angular velocity.
+                if (rotationFromCurrentToGoal.w < 0f)
+                {
+                    rotationFromCurrentToGoal = new Quaternion(
+                        -rotationFromCurrentToGoal.x,
+                        -rotationFromCurrentToGoal.y,
+                        -rotationFromCurrentToGoal.z,
+                        -rotationFromCurrentToGoal.w);
+                }
+
+                rotationFromCurrentToGoal.ToAngleAxis(out float angleInDegrees, out Vector3 rotationAxis);
+                if (angleInDegrees > 0.0001f && rotationAxis.sqrMagnitude > 0.000001f)
+                {
+                    AngularVelocity = rotationAxis.normalized * (angleInDegrees * Mathf.Deg2Rad / deltaTime);
+                }
+                else
+                {
+                    AngularVelocity = Vector3.zero;
+                }
             }
         }
     }
