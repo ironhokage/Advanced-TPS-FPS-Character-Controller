@@ -1422,7 +1422,7 @@ namespace KinematicCharacterController
 
             // Sweep the desired movement to detect collisions
             while (remainingMovementMagnitude > 0f &&
-                (sweepsMade <= MaxMovementIterations) &&
+                (sweepsMade < MaxMovementIterations) &&
                 hitSomethingThisSweepIteration)
             {
                 bool foundClosestHit = false;
@@ -1593,7 +1593,9 @@ namespace KinematicCharacterController
 
                 // Safety for exceeding max sweeps allowed
                 sweepsMade++;
-                if (sweepsMade > MaxMovementIterations)
+                if (sweepsMade >= MaxMovementIterations &&
+                    remainingMovementMagnitude > 0f &&
+                    hitSomethingThisSweepIteration)
                 {
                     if (KillRemainingMovementWhenExceedMaxMovementIterations)
                     {
@@ -1604,6 +1606,7 @@ namespace KinematicCharacterController
                     {
                         transientVelocity = Vector3.zero;
                     }
+
                     wasCompleted = false;
                 }
             }
