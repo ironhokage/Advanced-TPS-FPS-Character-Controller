@@ -31,7 +31,7 @@ Add `MovementPerformanceMonitor` beside `MovementDebugOverlay` on the player obj
 
 ## KCC regression tests
 
-The EditMode test assembly now includes KCC-specific regression tests for:
+The dedicated KCC PlayMode test assembly includes regression tests for:
 
 - singleton creation, settings initialization and motor/mover registration lifecycle;
 - null registry entries, invalid simulation delta times and callback-driven component disable during a simulation tick;
