@@ -110,15 +110,6 @@ namespace Player.Locomotion.Locomotion
             // Variable-height jumping remains a separate movement experiment.
         }
 
-        /// <summary>Clears queued or active jumps when another movement mode takes ownership.</summary>
-        public void CancelPendingJump()
-        {
-            IsJumpActive = false;
-            _velocityTakeoff = 0f;
-            _jumpBufferCounter = 0f;
-            _coyoteTimeCounter = 0f;
-        }
-
         public void ApplyJumpForce(ref Vector3 currentVelocity)
         {
             if (!IsJumpActive || Motor == null || Settings == null)
