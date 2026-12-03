@@ -31,7 +31,7 @@ namespace Player.Editor
                     new Vector3(0.8f, 0.3f, 3f), Quaternion.identity);
 
             CreatePrimitive("Ledge Platform", PrimitiveType.Cube, new Vector3(0f, 2f, 12f), new Vector3(8f, 0.5f, 8f), Quaternion.identity);
-            CreatePrimitive("Low Ceiling", PrimitiveType.Cube, new Vector3(0f, 3.2f, 12f), new Vector3(4f, 0.25f, 3f), Quaternion.identity);
+            CreatePrimitive("Low Ceiling", PrimitiveType.Cube, new Vector3(0f, 3.6f, 12f), new Vector3(4f, 0.25f, 3f), Quaternion.identity);
             CreatePrimitive("Landing Platform", PrimitiveType.Cube, new Vector3(10f, 1f, 14f), new Vector3(5f, 0.5f, 5f), Quaternion.identity);
 
             var waterObject = CreatePrimitive("Swimming Test Volume", PrimitiveType.Cube,
