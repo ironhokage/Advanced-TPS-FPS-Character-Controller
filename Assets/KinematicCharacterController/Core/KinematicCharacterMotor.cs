@@ -1651,6 +1651,11 @@ namespace KinematicCharacterController
         /// </summary>
         private void StoreRigidbodyHit(Rigidbody hitRigidbody, Vector3 hitVelocity, Vector3 hitPoint, Vector3 obstructionNormal, HitStabilityReport hitStabilityReport)
         {
+            if (hitRigidbody == null || hitRigidbody.TryGetComponent<KinematicCharacterMotor>(out _))
+            {
+                return;
+            }
+
             if (_rigidbodyProjectionHitCount >= _internalRigidbodyProjectionHits.Length &&
                 _internalRigidbodyProjectionHits.Length < MaxCollisionQueryBufferCapacity)
             {
@@ -1660,18 +1665,15 @@ namespace KinematicCharacterController
 
             if (_rigidbodyProjectionHitCount < _internalRigidbodyProjectionHits.Length)
             {
-                if (!hitRigidbody.TryGetComponent<KinematicCharacterMotor>(out _))
-                {
-                    RigidbodyProjectionHit rph = new RigidbodyProjectionHit();
-                    rph.Rigidbody = hitRigidbody;
-                    rph.HitPoint = hitPoint;
-                    rph.EffectiveHitNormal = obstructionNormal;
-                    rph.HitVelocity = hitVelocity;
-                    rph.StableOnHit = hitStabilityReport.IsStable;
+                RigidbodyProjectionHit rph = new RigidbodyProjectionHit();
+                rph.Rigidbody = hitRigidbody;
+                rph.HitPoint = hitPoint;
+                rph.EffectiveHitNormal = obstructionNormal;
+                rph.HitVelocity = hitVelocity;
+                rph.StableOnHit = hitStabilityReport.IsStable;
 
-                    _internalRigidbodyProjectionHits[_rigidbodyProjectionHitCount] = rph;
-                    _rigidbodyProjectionHitCount++;
-                }
+                _internalRigidbodyProjectionHits[_rigidbodyProjectionHitCount] = rph;
+                _rigidbodyProjectionHitCount++;
             }
             else
             {
