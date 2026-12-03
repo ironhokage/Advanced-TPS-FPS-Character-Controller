@@ -28,3 +28,24 @@ Create reusable assets through **Create → Character Controller → Movement Pr
 ## Performance sampling
 
 Add `MovementPerformanceMonitor` beside `MovementDebugOverlay` on the player object. The F3 overlay will display whichever CPU/GPU/memory counters the current Unity Editor and platform expose. Unavailable counters are labelled as such. Use Unity Profiler captures for authoritative profiling and frame-time analysis.
+
+## KCC regression tests
+
+The dedicated KCC PlayMode test assembly includes regression tests for:
+
+- singleton creation, settings initialization and motor/mover registration lifecycle;
+- null registry entries, invalid simulation delta times and callback-driven component disable during a simulation tick;
+- overlap query buffer saturation, internal buffer growth and movement iteration validation;
+- negative arbitrary-axis platform rotation, point velocity on rotating platforms, teleport interpolation history and stale mover velocity.
+
+Run these from **Window → General → Test Runner → PlayMode**. The Unity Editor version for this repository is recorded in `ProjectSettings/ProjectVersion.txt`. The tests still need to be executed in that Editor; repository CI structure checks are not a substitute.
+
+## Generate a repeatable KCC stress scene
+
+1. Open **Tools → KCC → Stress Test Scene Generator**.
+2. Choose a character count (1–500), grid width and whether to include stairs/slope geometry.
+3. Generate the scene. The tool saves it as `Assets/Player/Testing/KCCStressTest.unity` and asks before overwriting an existing copy.
+4. Open the generated scene and enter Play Mode.
+5. Profile the fixed-step simulation at 1, 50, 100, 250 and 500 characters. Record CPU time, GC Alloc, query-buffer growth/saturation counters, overlap/projection tracking saturation counters and behavior around the moving platform and collision course.
+
+The generated characters use deterministic circular movement and the platform translates/rotates on a fixed-step controller. The behaviours are editor-test tooling, so this scene is intended for Unity Editor Play Mode profiling and should not be added to a player build. Keep hardware, Unity version, fixed timestep and scene settings constant when comparing captures.
