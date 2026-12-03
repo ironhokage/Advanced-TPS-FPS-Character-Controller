@@ -46,6 +46,6 @@ Run these from **Window → General → Test Runner → PlayMode**. The Unity Ed
 2. Choose a character count (1–500), grid width and whether to include stairs/slope geometry.
 3. Generate the scene. The tool saves it as `Assets/Player/Testing/KCCStressTest.unity` and asks before overwriting an existing copy.
 4. Open the generated scene and enter Play Mode.
-5. Profile the fixed-step simulation at 1, 50, 100, 250 and 500 characters. Record CPU time, GC Alloc, query-buffer growth/saturation counters and behavior around the moving platform and collision course.
+5. Profile the fixed-step simulation at 1, 50, 100, 250 and 500 characters. Record CPU time, GC Alloc, query-buffer growth/saturation counters, overlap/projection tracking saturation counters and behavior around the moving platform and collision course.
 
 The generated characters use deterministic circular movement and the platform translates/rotates on a fixed-step controller. The behaviours are editor-test tooling, so this scene is intended for Unity Editor Play Mode profiling and should not be added to a player build. Keep hardware, Unity version, fixed timestep and scene settings constant when comparing captures.
