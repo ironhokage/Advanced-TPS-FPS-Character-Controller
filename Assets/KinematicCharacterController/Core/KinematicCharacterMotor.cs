@@ -413,6 +413,15 @@ namespace KinematicCharacterController
         /// </summary>
         public int OverlapsCount { get { return _overlapsCount; } }
         private int _overlapsCount;
+
+        /// <summary>True when the most recent non-allocating physics query filled its entire result buffer.</summary>
+        public bool LastCollisionQueryBufferWasSaturated { get; private set; }
+
+        /// <summary>Number of times the motor has expanded an internal physics query buffer.</summary>
+        public int CollisionQueryBufferGrowthCount { get; private set; }
+
+        /// <summary>Number of queries that still filled their buffer after any permitted internal growth.</summary>
+        public int CollisionQueryBufferSaturationCount { get; private set; }
         /// <summary>
         /// The overlaps detected so far during character update
         /// </summary>
@@ -514,6 +523,7 @@ namespace KinematicCharacterController
         public const int MaxGroundingSweepIterations = 2;
         public const int MaxSteppingSweepIterations = 3;
         public const int MaxRigidbodyOverlapsCount = 16;
+        public const int MaxCollisionQueryBufferCapacity = 256;
         public const float CollisionOffset = 0.01f;
         public const float GroundProbeReboundDistance = 0.02f;
         public const float MinimumGroundProbingDistance = 0.005f;
@@ -564,12 +574,15 @@ namespace KinematicCharacterController
         public void ValidateData()
         {
             Capsule = GetComponent<CapsuleCollider>();
-            CapsuleRadius = Mathf.Clamp(CapsuleRadius, 0f, CapsuleHeight * 0.5f);
+            CapsuleHeight = Mathf.Max(CapsuleHeight, 0.02f);
+            CapsuleRadius = Mathf.Clamp(CapsuleRadius, 0.01f, CapsuleHeight * 0.5f);
             Capsule.direction = 1;
             Capsule.sharedMaterial = CapsulePhysicsMaterial;
             SetCapsuleDimensions(CapsuleRadius, CapsuleHeight, CapsuleYOffset);
 
-            MaxStepHeight = Mathf.Clamp(MaxStepHeight, 0f, Mathf.Infinity);
+            MaxStepHeight = Mathf.Max(0f, MaxStepHeight);
+            MaxMovementIterations = Mathf.Clamp(MaxMovementIterations, 1, 32);
+            MaxDecollisionIterations = Mathf.Clamp(MaxDecollisionIterations, 1, 16);
             MinRequiredStepDepth = Mathf.Clamp(MinRequiredStepDepth, 0f, CapsuleRadius);
             MaxStableDistanceFromLedge = Mathf.Clamp(MaxStableDistanceFromLedge, 0f, CapsuleRadius);
 
@@ -864,11 +877,7 @@ namespace KinematicCharacterController
                                     _transientPosition += resolutionMovement;
 
                                     // Remember overlaps
-                                    if (_overlapsCount < _overlaps.Length)
-                                    {
-                                        _overlaps[_overlapsCount] = new OverlapResult(resolutionDirection, _internalProbedColliders[i]);
-                                        _overlapsCount++;
-                                    }
+                                    RecordOverlap(resolutionDirection, _internalProbedColliders[i]);
 
                                     break;
                                 }
@@ -1131,11 +1140,7 @@ namespace KinematicCharacterController
                                     }
 
                                     // Remember overlaps
-                                    if (_overlapsCount < _overlaps.Length)
-                                    {
-                                        _overlaps[_overlapsCount] = new OverlapResult(resolutionDirection, _internalProbedColliders[i]);
-                                        _overlapsCount++;
-                                    }
+                                    RecordOverlap(resolutionDirection, _internalProbedColliders[i]);
 
                                     break;
                                 }
@@ -1637,6 +1642,13 @@ namespace KinematicCharacterController
         /// </summary>
         private void StoreRigidbodyHit(Rigidbody hitRigidbody, Vector3 hitVelocity, Vector3 hitPoint, Vector3 obstructionNormal, HitStabilityReport hitStabilityReport)
         {
+            if (_rigidbodyProjectionHitCount >= _internalRigidbodyProjectionHits.Length &&
+                _internalRigidbodyProjectionHits.Length < MaxCollisionQueryBufferCapacity)
+            {
+                Array.Resize(ref _internalRigidbodyProjectionHits,
+                    Mathf.Min(_internalRigidbodyProjectionHits.Length * 2, MaxCollisionQueryBufferCapacity));
+            }
+
             if (_rigidbodyProjectionHitCount < _internalRigidbodyProjectionHits.Length)
             {
                 if (!hitRigidbody.GetComponent<KinematicCharacterMotor>())
@@ -2376,6 +2388,90 @@ namespace KinematicCharacterController
             }
         }
 
+        private int QueryOverlapCapsule(Vector3 bottom, Vector3 top, float radius, ref Collider[] results,
+            int layers, QueryTriggerInteraction triggerInteraction)
+        {
+            int hitCount = Physics.OverlapCapsuleNonAlloc(bottom, top, radius, results, layers, triggerInteraction);
+
+            while (hitCount == results.Length &&
+                ReferenceEquals(results, _internalProbedColliders) &&
+                results.Length < MaxCollisionQueryBufferCapacity)
+            {
+                int nextCapacity = Mathf.Min(results.Length * 2, MaxCollisionQueryBufferCapacity);
+                Array.Resize(ref _internalProbedColliders, nextCapacity);
+                results = _internalProbedColliders;
+                CollisionQueryBufferGrowthCount++;
+                hitCount = Physics.OverlapCapsuleNonAlloc(bottom, top, radius, results, layers, triggerInteraction);
+            }
+
+            RecordQueryBufferResult(hitCount, results.Length);
+            return hitCount;
+        }
+
+        private int QueryCapsuleCast(Vector3 point1, Vector3 point2, float radius, Vector3 direction,
+            ref RaycastHit[] results, float distance, int layers, QueryTriggerInteraction triggerInteraction)
+        {
+            int hitCount = Physics.CapsuleCastNonAlloc(point1, point2, radius, direction, results,
+                distance, layers, triggerInteraction);
+
+            while (hitCount == results.Length &&
+                ReferenceEquals(results, _internalCharacterHits) &&
+                results.Length < MaxCollisionQueryBufferCapacity)
+            {
+                int nextCapacity = Mathf.Min(results.Length * 2, MaxCollisionQueryBufferCapacity);
+                Array.Resize(ref _internalCharacterHits, nextCapacity);
+                results = _internalCharacterHits;
+                CollisionQueryBufferGrowthCount++;
+                hitCount = Physics.CapsuleCastNonAlloc(point1, point2, radius, direction, results,
+                    distance, layers, triggerInteraction);
+            }
+
+            RecordQueryBufferResult(hitCount, results.Length);
+            return hitCount;
+        }
+
+        private int QueryRaycast(Vector3 origin, Vector3 direction, ref RaycastHit[] results,
+            float distance, int layers, QueryTriggerInteraction triggerInteraction)
+        {
+            int hitCount = Physics.RaycastNonAlloc(origin, direction, results, distance, layers, triggerInteraction);
+
+            while (hitCount == results.Length &&
+                ReferenceEquals(results, _internalCharacterHits) &&
+                results.Length < MaxCollisionQueryBufferCapacity)
+            {
+                int nextCapacity = Mathf.Min(results.Length * 2, MaxCollisionQueryBufferCapacity);
+                Array.Resize(ref _internalCharacterHits, nextCapacity);
+                results = _internalCharacterHits;
+                CollisionQueryBufferGrowthCount++;
+                hitCount = Physics.RaycastNonAlloc(origin, direction, results, distance, layers, triggerInteraction);
+            }
+
+            RecordQueryBufferResult(hitCount, results.Length);
+            return hitCount;
+        }
+
+        private void RecordQueryBufferResult(int hitCount, int capacity)
+        {
+            LastCollisionQueryBufferWasSaturated = capacity == 0 || hitCount >= capacity;
+            if (LastCollisionQueryBufferWasSaturated)
+            {
+                CollisionQueryBufferSaturationCount++;
+            }
+        }
+
+        private void RecordOverlap(Vector3 normal, Collider collider)
+        {
+            if (_overlapsCount >= _overlaps.Length && _overlaps.Length < MaxCollisionQueryBufferCapacity)
+            {
+                Array.Resize(ref _overlaps, Mathf.Min(_overlaps.Length * 2, MaxCollisionQueryBufferCapacity));
+            }
+
+            if (_overlapsCount < _overlaps.Length)
+            {
+                _overlaps[_overlapsCount++] = new OverlapResult(normal, collider);
+            }
+        }
+
         /// <summary>
         /// Detect if the character capsule is overlapping with anything collidable
         /// </summary>
@@ -2397,13 +2493,9 @@ namespace KinematicCharacterController
             }
 
             int nbHits = 0;
-            int nbUnfilteredHits = Physics.OverlapCapsuleNonAlloc(
-                        bottom,
-                        top,
-                        Capsule.radius + inflate,
-                        overlappedColliders,
-                        queryLayers,
-                        QueryTriggerInteraction.Ignore);
+            int nbUnfilteredHits = QueryOverlapCapsule(
+                bottom, top, Capsule.radius + inflate, ref overlappedColliders,
+                queryLayers, QueryTriggerInteraction.Ignore);
 
             // Filter out invalid colliders
             nbHits = nbUnfilteredHits;
@@ -2437,13 +2529,9 @@ namespace KinematicCharacterController
             }
 
             int nbHits = 0;
-            int nbUnfilteredHits = Physics.OverlapCapsuleNonAlloc(
-                        bottom,
-                        top,
-                        Capsule.radius + inflate,
-                        overlappedColliders,
-                        layers,
-                        triggerInteraction);
+            int nbUnfilteredHits = QueryOverlapCapsule(
+                bottom, top, Capsule.radius + inflate, ref overlappedColliders,
+                layers, triggerInteraction);
 
             // Filter out the character capsule itself
             nbHits = nbUnfilteredHits;
@@ -2484,15 +2572,9 @@ namespace KinematicCharacterController
 
             // Capsule cast
             int nbHits = 0;
-            int nbUnfilteredHits = Physics.CapsuleCastNonAlloc(
-                    bottom,
-                    top,
-                    Capsule.radius + inflate,
-                    direction,
-                    hits,
-                    distance + SweepProbingBackstepDistance,
-                    queryLayers,
-                    QueryTriggerInteraction.Ignore);
+            int nbUnfilteredHits = QueryCapsuleCast(
+                bottom, top, Capsule.radius + inflate, direction, ref hits,
+                distance + SweepProbingBackstepDistance, queryLayers, QueryTriggerInteraction.Ignore);
 
             // Hits filter
             closestHit = new RaycastHit();
@@ -2546,15 +2628,9 @@ namespace KinematicCharacterController
 
             // Capsule cast
             int nbHits = 0;
-            int nbUnfilteredHits = Physics.CapsuleCastNonAlloc(
-                bottom,
-                top,
-                Capsule.radius + inflate,
-                direction,
-                hits,
-                distance,
-                layers,
-                triggerInteraction);
+            int nbUnfilteredHits = QueryCapsuleCast(
+                bottom, top, Capsule.radius + inflate, direction, ref hits,
+                distance, layers, triggerInteraction);
 
             // Hits filter
             float closestDistance = Mathf.Infinity;
@@ -2596,14 +2672,11 @@ namespace KinematicCharacterController
             closestHit = new RaycastHit();
 
             // Capsule cast
-            int nbUnfilteredHits = Physics.CapsuleCastNonAlloc(
+            int nbUnfilteredHits = QueryCapsuleCast(
                 position + (rotation * _characterTransformToCapsuleBottomHemi) - (direction * GroundProbingBackstepDistance),
                 position + (rotation * _characterTransformToCapsuleTopHemi) - (direction * GroundProbingBackstepDistance),
-                Capsule.radius,
-                direction,
-                _internalCharacterHits,
-                distance + GroundProbingBackstepDistance,
-                CollidableLayers & StableGroundLayers,
+                Capsule.radius, direction, ref _internalCharacterHits,
+                distance + GroundProbingBackstepDistance, CollidableLayers & StableGroundLayers,
                 QueryTriggerInteraction.Ignore);
 
             // Hits filter
@@ -2645,13 +2718,8 @@ namespace KinematicCharacterController
 
             // Raycast
             int nbHits = 0;
-            int nbUnfilteredHits = Physics.RaycastNonAlloc(
-                position,
-                direction,
-                hits,
-                distance,
-                queryLayers,
-                QueryTriggerInteraction.Ignore);
+            int nbUnfilteredHits = QueryRaycast(
+                position, direction, ref hits, distance, queryLayers, QueryTriggerInteraction.Ignore);
 
             // Hits filter
             closestHit = new RaycastHit();
