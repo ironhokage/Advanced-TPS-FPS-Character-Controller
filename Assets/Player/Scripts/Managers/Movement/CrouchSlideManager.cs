@@ -112,6 +112,10 @@ namespace Player.Managers.Movement
             _slideDirection = MovementMath.CalculateSteeredDirection(
                 _slideDirection, input, _settings.SlideSteeringDegreesPerSecond, deltaTime, up);
 
+            var groundNormal = _motor.GroundingStatus.GroundNormal;
+            if (groundNormal.sqrMagnitude > 0.0001f)
+                _slideDirection = Vector3.ProjectOnPlane(_slideDirection, groundNormal).normalized;
+
             if (_slideDirection.sqrMagnitude <= 0.0001f)
                 _slideDirection = planarVelocity.normalized;
 
@@ -123,7 +127,7 @@ namespace Player.Managers.Movement
         {
             _crouchHeld = false;
             IsSliding = false;
-            _standRequested = false;
+            _standRequested = IsCrouching;
 
             if (IsCrouching)
                 TryStand();
