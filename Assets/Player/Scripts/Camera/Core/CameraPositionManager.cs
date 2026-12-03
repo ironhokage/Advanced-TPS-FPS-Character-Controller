@@ -22,7 +22,7 @@ namespace Player.Scripts.Camera.Core
 
         public UniTask<CameraPositionSettings> InstantiateAsync() => InstantiateAsync(CancellationToken.None);
 
-        public async UniTask<CameraPositionSettings> InstantiateAsync(CancellationToken cancellationToken = default)
+        public async UniTask<CameraPositionSettings> InstantiateAsync(CancellationToken cancellationToken)
         {
             try
             {
