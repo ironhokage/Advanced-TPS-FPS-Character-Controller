@@ -41,6 +41,15 @@ namespace Player.Scripts.Camera.Effects
         
         private static float ClampedDeltaTime => PlayerContext.State != null ? PlayerContext.State.ClampedDeltaTime : Time.deltaTime;
         
+        public UniTask<CameraZoomSettings> InstantiateAsyncZoomSettings() =>
+            InstantiateAsyncZoomSettings(CancellationToken.None);
+
+        public UniTask<CameraFOVSettings> InstantiateAsyncFOVSettings() =>
+            InstantiateAsyncFOVSettings(CancellationToken.None);
+
+        public UniTask<ImmersiveFOVSettings> InstantiateAsyncImmersiveFOVSettings() =>
+            InstantiateAsyncImmersiveFOVSettings(CancellationToken.None);
+
         #region Instantiate Zoom Settings
         public async UniTask<CameraZoomSettings> InstantiateAsyncZoomSettings(CancellationToken cancellationToken = default)
         {
