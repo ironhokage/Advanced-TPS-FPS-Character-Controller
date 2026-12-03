@@ -245,11 +245,16 @@ namespace Player.Scripts.Managers
                 _dashManager.Cancel();
                 _crouchSlideManager.CancelSlide();
                 _crouchSlideManager.HandleCrouchReleased();
+                _jumpManager.CancelPendingJump();
             }
 
             _dashManager.BeforeCharacterUpdate(deltaTime);
             _crouchSlideManager.BeforeCharacterUpdate(deltaTime);
-            _jumpManager.UpdateJumpBuffer(deltaTime);
+
+            // Jump input is repurposed as an upward swim stroke while in water.
+            // Do not advance or consume a previously buffered ground jump here.
+            if (!_swimmingManager.IsSwimming)
+                _jumpManager.UpdateJumpBuffer(deltaTime);
         }
 
         public void EnableDependency()
