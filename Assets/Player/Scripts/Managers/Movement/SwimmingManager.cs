@@ -57,7 +57,7 @@ namespace Player.Managers.Movement
             planarVelocity = Vector3.Lerp(planarVelocity, targetPlanarVelocity, blend);
             planarVelocity *= 1f / (1f + Mathf.Max(0f, _activeVolume.WaterDrag) * Mathf.Max(0f, deltaTime));
 
-            var depth = Vector3.Dot(_activeVolume.SurfacePoint - _motor.transform.position, up);
+            var depth = Vector3.Dot(_activeVolume.SurfacePoint - _motor.Capsule.bounds.center, up);
             var targetVerticalSpeed = Mathf.Clamp(
                 depth * _activeVolume.Buoyancy,
                 -_activeVolume.VerticalSwimSpeed,
