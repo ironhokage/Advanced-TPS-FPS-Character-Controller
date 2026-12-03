@@ -40,8 +40,14 @@ namespace Player.Editor
             while (property.NextVisible(enterChildren))
             {
                 enterChildren = false;
-                if (property.propertyPath == "m_Script" || property.propertyType == SerializedPropertyType.Generic)
+                if (property.propertyPath == "m_Script")
                     continue;
+
+                if (property.propertyType == SerializedPropertyType.Generic)
+                {
+                    enterChildren = true;
+                    continue;
+                }
 
                 var candidateProperty = candidate.FindProperty(property.propertyPath);
                 if (candidateProperty == null || candidateProperty.propertyType != property.propertyType)
