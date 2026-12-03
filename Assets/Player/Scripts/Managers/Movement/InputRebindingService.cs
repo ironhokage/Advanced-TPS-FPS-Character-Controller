@@ -52,6 +52,12 @@ namespace Player.Input
                 return;
             }
 
+            if (!action.enabled)
+            {
+                Debug.LogWarning($"Cannot rebind '{actionName}' while its action map is disabled.");
+                return;
+            }
+
             if (bindingIndex < 0 || bindingIndex >= action.bindings.Count)
             {
                 Debug.LogError($"Cannot rebind input: binding index {bindingIndex} is invalid for '{actionName}'.");
@@ -95,7 +101,6 @@ namespace Player.Input
 
             _activeOperation = null;
             operation.Cancel();
-            operation.Dispose();
         }
 
         private void SaveOverrides()
