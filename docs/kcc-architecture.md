@@ -91,7 +91,7 @@ Overlap tracking and rigidbody projection-hit storage can also grow to the same 
 
 ## Testing checklist
 
-The EditMode suite includes lifecycle regression coverage for:
+The dedicated KCC PlayMode test assembly includes lifecycle, collision-query, mover and simulation-snapshot regression coverage for:
 
 - singleton creation and settings initialization;
 - idempotent motor registration and unregister-on-disable;
