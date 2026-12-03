@@ -18,6 +18,17 @@ namespace Player.Editor
         [MenuItem("Tools/Character Controller/Generate Movement Test Scene")]
         public static void Generate()
         {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+                return;
+
+            if (File.Exists(ScenePath) &&
+                !EditorUtility.DisplayDialog(
+                    "Replace Movement Test Scene?",
+                    "A generated movement test scene already exists. Replace it?",
+                    "Replace",
+                    "Cancel"))
+                return;
+
             Directory.CreateDirectory(SceneFolder);
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -52,6 +63,7 @@ namespace Player.Editor
             var platform = moverObject.AddComponent<MovementTestPlatform>();
             var serializedPlatform = new SerializedObject(platform);
             serializedPlatform.FindProperty("mover").objectReferenceValue = mover;
+            serializedPlatform.FindProperty("rotationDegreesPerSecond").floatValue = 15f;
             serializedPlatform.ApplyModifiedPropertiesWithoutUndo();
 
             var playerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefabPath);
