@@ -136,7 +136,7 @@ scripts/ci/                       # Cross-platform repository validation
 .github/workflows/                # CI definitions
 ```
 
-See [Architecture](docs/architecture.md) for the main runtime flow.
+See [Architecture](docs/architecture.md) for the main runtime flow and [KCC architecture](docs/kcc-architecture.md) for the character motor simulation order and extension interfaces.
 
 ## Movement experiments
 
