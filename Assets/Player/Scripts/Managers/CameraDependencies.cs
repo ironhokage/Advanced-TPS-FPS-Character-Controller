@@ -119,11 +119,15 @@ namespace Player.Managers
             _cameraEffectsManager.AnchorPosition = _activeCamera.transform.position;
             _cameraEffectsManager.LateUpdateEffects();
             var planarVelocity = Vector3.ProjectOnPlane(CharacterMotor.Velocity, CharacterMotor.CharacterUp);
+            PlayerControllerPreferences.Load();
+            var activeMotionSettings = PlayerControllerPreferences.Current.EnableHeadBob
+                ? MotionSettings
+                : null;
             var headBobOffset = _cameraMotionManager.Evaluate(
                 planarVelocity,
                 CharacterMotor.GroundingStatus.IsStableOnGround,
                 isInFPS,
-                MotionSettings,
+                activeMotionSettings,
                 Time.deltaTime);
             _activeCamera.transform.position = _cameraEffectsManager.ActiveOffset +
                 _activeCamera.transform.rotation * headBobOffset;
