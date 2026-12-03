@@ -26,7 +26,7 @@ namespace Player.Scripts.Camera.Core
 
             var target = new Vector3(
                 Mathf.Cos(_phase * 0.5f) * settings.HorizontalAmplitude,
-                Mathf.Abs(Mathf.Sin(_phase)) * settings.VerticalAmplitude,
+                Mathf.Sin(_phase) * settings.VerticalAmplitude,
                 0f);
 
             var blend = 1f - Mathf.Exp(-Mathf.Max(0f, settings.BlendSpeed) * Mathf.Max(0f, deltaTime));
