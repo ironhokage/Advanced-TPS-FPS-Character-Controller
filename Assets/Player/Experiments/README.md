@@ -28,7 +28,7 @@ It can also draw selected-object Scene-view gizmos while playing:
 4. Enter Play Mode and press **F3** to toggle the overlay.
 5. Select the player GameObject to see the velocity and ground-normal gizmos in the Scene view.
 
-The overlay is a diagnostic aid, not a profiler. Use the Unity Profiler for CPU, GPU, memory, GC allocations and frame-time investigations.
+The overlay is a diagnostic aid, not a profiler. Add MovementPerformanceMonitor beside the overlay to sample supported CPU/GPU/memory counters. Use the Unity Profiler for authoritative CPU, GPU, memory, GC allocations and frame-time investigations.
 
 ## Experiment rules
 
