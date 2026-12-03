@@ -159,6 +159,13 @@ namespace Player.Managers.Movement
             if (isStableGrounded && !_wasStableGrounded)
                 LastLandingSpeed = MovementMath.CalculateLandingImpactSpeed(_lastAirVerticalSpeed);
 
+            // Preserve the most recent airborne vertical speed before the motor
+            // resolves the next landing. Sampling only while airborne avoids
+            // replacing the impact speed with the grounded velocity.
+            _lastAirVerticalSpeed = isStableGrounded
+                ? 0f
+                : Vector3.Dot(Motor.Velocity, Motor.CharacterUp);
+
             _wasStableGrounded = isStableGrounded;
         }
         public bool IsColliderValidForCollisions(Collider coll) => true;
