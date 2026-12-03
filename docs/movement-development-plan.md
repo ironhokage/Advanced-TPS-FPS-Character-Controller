@@ -22,7 +22,7 @@ The focus is observation rather than adding features: move through a simple test
 
 Choose a small number of movement questions and investigate them independently. Examples include acceleration and braking, air control, jump timing, landing response, slope handling, or transitions between movement states.
 
-Use a compact greybox route that makes the behavior easy to repeat. Change one meaningful variable at a time where practical, and compare the result with the baseline. Traversal ideas such as a vault or mantle can begin as isolated prototypes; they do not need to become permanent controller features.
+Use a compact greybox route that makes the behavior easy to repeat. Change one meaningful variable at a time where practical, and compare the result with the baseline. Additional traversal mechanics are deliberately outside the current scope; focus on the movement, stance, dash and swimming systems already being developed.
 
 **A useful outcome:** a few tested observations and, if warranted, one focused improvement.
 
