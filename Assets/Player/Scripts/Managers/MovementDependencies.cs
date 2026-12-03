@@ -242,6 +242,7 @@ namespace Player.Scripts.Managers
             }
 
             _runManager.HandleRunReleased();
+            _crouchSlideManager.HandleCrouchReleased();
         }
 
         public void Reset()
