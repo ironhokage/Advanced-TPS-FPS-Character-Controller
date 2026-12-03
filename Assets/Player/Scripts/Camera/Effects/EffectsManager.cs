@@ -51,7 +51,7 @@ namespace Player.Scripts.Camera.Effects
             InstantiateAsyncImmersiveFOVSettings(CancellationToken.None);
 
         #region Instantiate Zoom Settings
-        public async UniTask<CameraZoomSettings> InstantiateAsyncZoomSettings(CancellationToken cancellationToken = default)
+        public async UniTask<CameraZoomSettings> InstantiateAsyncZoomSettings(CancellationToken cancellationToken)
         {
             try
             {
@@ -79,7 +79,7 @@ namespace Player.Scripts.Camera.Effects
         #endregion
         
         #region Instantiate Dynamic Camera FOV
-        public async UniTask<CameraFOVSettings> InstantiateAsyncFOVSettings(CancellationToken cancellationToken = default)
+        public async UniTask<CameraFOVSettings> InstantiateAsyncFOVSettings(CancellationToken cancellationToken)
         {
             try
             {
@@ -106,7 +106,7 @@ namespace Player.Scripts.Camera.Effects
         #endregion
 
         #region Instantiate Immersive FOV
-        public async UniTask<ImmersiveFOVSettings> InstantiateAsyncImmersiveFOVSettings(CancellationToken cancellationToken = default)
+        public async UniTask<ImmersiveFOVSettings> InstantiateAsyncImmersiveFOVSettings(CancellationToken cancellationToken)
         {
             try
             {
