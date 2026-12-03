@@ -27,7 +27,7 @@ namespace Player.Editor
             for (var i = 0; i < 7; i++)
                 CreatePrimitive("Stair " + (i + 1), PrimitiveType.Cube,
                     new Vector3(-8f + i * 0.8f, 0.15f + i * 0.3f, 5f),
-                    new Vector3(0.8f, 0.3f + i * 0.6f, 3f), Quaternion.identity);
+                    new Vector3(0.8f, 0.3f, 3f), Quaternion.identity);
 
             CreatePrimitive("Ledge Platform", PrimitiveType.Cube, new Vector3(0f, 2f, 12f), new Vector3(8f, 0.5f, 8f), Quaternion.identity);
             CreatePrimitive("Low Ceiling", PrimitiveType.Cube, new Vector3(0f, 3.2f, 12f), new Vector3(4f, 0.25f, 3f), Quaternion.identity);
