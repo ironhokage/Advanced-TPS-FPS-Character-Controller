@@ -26,6 +26,8 @@ namespace Player.Scripts.Locomotion.Interface
         bool IsJumpActive { get; }
         bool IsCrouching { get; }
         bool IsSliding { get; }
+        bool IsDashing { get; }
+        bool IsSwimming { get; }
         MovementSettings MovementSettings { get; }
     }
 }
