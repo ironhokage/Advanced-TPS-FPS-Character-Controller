@@ -22,9 +22,13 @@ namespace Player.Scripts.Managers
         private readonly PlayerJumpManager _jumpManager = new() { IsJumpActive = false };
         private readonly PlayerGroundMovementManager _groundMovementManager = new();
         private readonly PlayerInAirMovementManager _playerInAirMovementManager = new();
+        private readonly CrouchSlideManager _crouchSlideManager = new();
 
         public bool IsRunning => _runManager.IsRunning;
         public bool IsJumpActive => _jumpManager.IsJumpActive;
+        public bool IsCrouching => _crouchSlideManager.IsCrouching;
+        public bool IsSliding => _crouchSlideManager.IsSliding;
+        public CrouchSlideSettings StanceSettings { get; set; }
 
         public KinematicCharacterMotor Motor { get; set; }
         public UniversalInputManager InputManager { get; set; }
@@ -44,6 +48,7 @@ namespace Player.Scripts.Managers
                 await _jumpManager.InitializeJumpSett(cancellationToken);
 
                 _jumpManager.Motor = Motor;
+                _crouchSlideManager.Initialize(Motor, StanceSettings);
                 IsActive = true;
                 _jumpManager.CanJump = Motor != null;
             }
@@ -183,7 +188,13 @@ namespace Player.Scripts.Managers
 
             if (isStableOnGround)
             {
-                _groundMovementManager.HandleGroundMovement(ref currentVelocity, _moveInputVector);
+                if (!_crouchSlideManager.ApplySlideVelocity(
+                        ref currentVelocity, _moveInputVector, deltaTime, up))
+                {
+                    _groundMovementManager.HandleGroundMovement(
+                        ref currentVelocity,
+                        _crouchSlideManager.ModifyMovementInput(_moveInputVector));
+                }
             }
             else
             {
@@ -201,6 +212,7 @@ namespace Player.Scripts.Managers
             if (!IsActive)
                 return;
 
+            _crouchSlideManager.BeforeCharacterUpdate(deltaTime);
             _jumpManager.UpdateJumpBuffer(deltaTime);
         }
 
@@ -213,6 +225,8 @@ namespace Player.Scripts.Managers
             InputManager.OnJumpReleased += _jumpManager.HandleJumpReleased;
             InputManager.OnRunStarted += OnRunStarted;
             InputManager.OnRunStopped += _runManager.HandleRunReleased;
+            InputManager.OnCrouchTriggered += OnCrouchPressed;
+            InputManager.OnCrouchReleased += _crouchSlideManager.HandleCrouchReleased;
         }
 
         public void DisableDependency()
@@ -223,6 +237,8 @@ namespace Player.Scripts.Managers
                 InputManager.OnJumpReleased -= _jumpManager.HandleJumpReleased;
                 InputManager.OnRunStarted -= OnRunStarted;
                 InputManager.OnRunStopped -= _runManager.HandleRunReleased;
+                InputManager.OnCrouchTriggered -= OnCrouchPressed;
+                InputManager.OnCrouchReleased -= _crouchSlideManager.HandleCrouchReleased;
             }
 
             _runManager.HandleRunReleased();
@@ -236,6 +252,15 @@ namespace Player.Scripts.Managers
             _groundMovementManager.ResetContext();
             _playerInAirMovementManager.ReleaseSettings();
             _jumpManager.ReleaseSettings();
+            _crouchSlideManager.Reset();
+        }
+
+        private void OnCrouchPressed()
+        {
+            if (!IsActive)
+                return;
+
+            _crouchSlideManager.HandleCrouchPressed(_runManager.IsRunning);
         }
 
         private void OnRunStarted()
