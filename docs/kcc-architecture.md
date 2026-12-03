@@ -54,6 +54,14 @@ Motors and movers register from `OnEnable` and unregister from `OnDisable`. Regi
 
 The system also resets runtime-only singleton/interpolation state at the start of a play session and rebuilds registries after scene loading. This is important when Enter Play Mode Options disable domain or scene reload. Destroyed Unity objects are ignored during simulation/interpolation.
 
+## Collision query buffers and movement limits
+
+The motor uses non-allocating overlap, capsule-cast and raycast queries during normal movement. Its internal result buffers start small and expand on demand when a query fills the entire buffer, up to `MaxCollisionQueryBufferCapacity`. Growth is rare and allocates only when the scene exceeds the current capacity.
+
+Queries that use caller-supplied result arrays cannot replace those arrays. If one of those calls fills the supplied buffer, inspect `LastCollisionQueryBufferWasSaturated` immediately after the query and provide a larger array before relying on the result set. The motor also exposes cumulative buffer growth and saturation counters for profiling.
+
+Overlap tracking and rigidbody projection-hit storage can also grow to the same safety ceiling instead of silently stopping at their original 16-entry capacity. The configured movement and decollision iteration limits are clamped to valid minimums during validation; movement sweeps now stop at the configured maximum rather than performing an extra sweep.
+
 ## Testing checklist
 
 The EditMode suite includes lifecycle regression coverage for:
