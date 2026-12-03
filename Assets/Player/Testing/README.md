@@ -38,7 +38,7 @@ The dedicated KCC PlayMode test assembly includes regression tests for:
 - overlap query buffer saturation, internal buffer growth and movement iteration validation;
 - negative arbitrary-axis platform rotation, point velocity on rotating platforms, teleport interpolation history and stale mover velocity.
 
-Run these from **Window → General → Test Runner → EditMode**. The Unity Editor version for this repository is recorded in `ProjectSettings/ProjectVersion.txt`. The tests still need to be executed in that Editor; repository CI structure checks are not a substitute.
+Run these from **Window → General → Test Runner → PlayMode**. The Unity Editor version for this repository is recorded in `ProjectSettings/ProjectVersion.txt`. The tests still need to be executed in that Editor; repository CI structure checks are not a substitute.
 
 ## Generate a repeatable KCC stress scene
 
