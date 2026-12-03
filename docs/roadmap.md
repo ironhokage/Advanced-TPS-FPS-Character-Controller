@@ -9,7 +9,7 @@ The goal is to preserve the existing PlayerBrainController + Kinematic Character
 - [x] Add Scene-view velocity and ground-normal gizmos.
 - [x] Add optional ProfilerRecorder sampling for CPU, GPU, GC allocation and system memory counters.
 - [x] Add a generated movement test-scene builder with flat ground, slopes, stairs, ledges/low ceiling, landing platform and a KCC PhysicsMover platform.
-- [x] Add EditMode tests for pure crouch/slide movement calculations.
+- [x] Add EditMode tests for pure jump-timing, landing-impact and crouch/slide movement calculations.
 - [x] Add a movement ScriptableObject profile comparison EditorWindow.
 - [x] Add configurable crouch with capsule resizing and obstruction checks before standing.
 - [x] Add momentum-based sliding with friction, steering and duration limits.
@@ -22,7 +22,7 @@ The goal is to preserve the existing PlayerBrainController + Kinematic Character
 
 ### 1. Grounding and landing
 
-- [x] Expose stable-ground, found-ground, slope-angle, ground-normal, collider and snapping diagnostics.
+- [x] Expose stable-ground, found-ground, slope-angle, ground-normal, collider, snapping and last-landing-impact diagnostics.
 - [x] Add repeatable test cases for slopes, steps, ledges, jumps and landings.
 - [ ] Verify grounding and landing behavior in Play Mode across frame rates and both camera modes.
 - [ ] Tune KCC grounding values only after recording a baseline and identifying a reproducible failure.
