@@ -16,6 +16,7 @@ namespace Player.Experiments
 
         private Vector3 _origin;
         private Quaternion _initialRotation;
+        private float _elapsed;
 
         private void Awake()
         {
@@ -36,12 +37,13 @@ namespace Player.Experiments
 
         public void UpdateMovement(out Vector3 goalPosition, out Quaternion goalRotation, float deltaTime)
         {
-            var phase = Time.time * Mathf.Max(0.01f, cyclesPerSecond) * Mathf.PI * 2f;
+            _elapsed += Mathf.Max(0f, deltaTime);
+            var phase = _elapsed * Mathf.Max(0.01f, cyclesPerSecond) * Mathf.PI * 2f;
             var axis = translationAxis.sqrMagnitude > 0.0001f ? translationAxis.normalized : Vector3.right;
             goalPosition = _origin + axis * (Mathf.Sin(phase) * translationDistance);
 
             var rotation = rotationAxis.sqrMagnitude > 0.0001f
-                ? Quaternion.AngleAxis(rotationDegreesPerSecond * Time.time, rotationAxis.normalized)
+                ? Quaternion.AngleAxis(rotationDegreesPerSecond * _elapsed, rotationAxis.normalized)
                 : Quaternion.identity;
             goalRotation = rotation * _initialRotation;
         }
