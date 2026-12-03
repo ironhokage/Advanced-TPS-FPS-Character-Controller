@@ -89,12 +89,13 @@ namespace Player.Input
 
         public void CancelRebinding()
         {
-            if (_activeOperation == null)
+            var operation = _activeOperation;
+            if (operation == null)
                 return;
 
-            _activeOperation.Cancel();
-            _activeOperation.Dispose();
             _activeOperation = null;
+            operation.Cancel();
+            operation.Dispose();
         }
 
         private void SaveOverrides()
