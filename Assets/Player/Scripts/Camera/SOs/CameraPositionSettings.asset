@@ -14,7 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Player.Camera.SOs.CameraPositionSettings
   <FPSEyeOffset>k__BackingField: 0.55
   <TpsCameraPositionSmoothing>k__BackingField: 5
+  <ModeTransitionDuration>k__BackingField: 0.65
   <TPSEyeOffset>k__BackingField: 0.55
-  <TPSXAxisOffset>k__BackingField: 0
+  <TPSXAxisOffset>k__BackingField: 0.45
   <TPSZAxisOffset>k__BackingField: -3.55
   <ForwardDistance>k__BackingField: 0.55

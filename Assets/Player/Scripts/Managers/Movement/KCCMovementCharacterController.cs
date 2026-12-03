@@ -5,7 +5,6 @@ using Player.Scripts.Locomotion.Interface;
 using Player.Scripts.StateMachines.Base;
 using Player.Scripts.StateMachines.MovementStates;
 using Player.StateMachines.Base;
-using Player.StateMachines.MovementStates;
 using Player.StateMachines.SpecialStates;
 using Player.Testing.Math;
 using UnityEngine;
@@ -68,7 +67,6 @@ namespace Player.Managers.Movement
             var jumpState = new JumpState(this, animator: null);
             var inAirState = new InAirState(this, animator: null);
             var crouchState = new CrouchState(this, animator: null);
-            var slideState = new SlideState(this, animator: null);
             var dashState = new DashState(this, animator: null);
 
             // Global transitions are registered first so jump and airborne
@@ -76,9 +74,8 @@ namespace Player.Managers.Movement
             Any(jumpState, () => IsStableOnGround && MovementHandler.IsJumpActive);
             Any(dashState, () => MovementHandler.IsDashing);
             Any(inAirState, () => !IsStableOnGround);
-            Any(slideState, () => IsStableOnGround && MovementHandler.IsSliding);
             Any(crouchState, () => IsStableOnGround &&
-                MovementHandler.IsCrouching && !MovementHandler.IsSliding);
+                MovementHandler.IsCrouching);
 
             // Idle transitions.
             At(idleState, runState, () => IsStableOnGround && MovementHandler.IsRunning && HorizontalSpeed > 0.05f);
@@ -93,19 +90,14 @@ namespace Player.Managers.Movement
             // Dash returns to the correct locomotion state when it ends.
             At(dashState, inAirState, () => !IsStableOnGround && !MovementHandler.IsDashing);
             At(dashState, crouchState, () => IsStableOnGround && !MovementHandler.IsDashing && MovementHandler.IsCrouching);
-            At(dashState, slideState, () => IsStableOnGround && !MovementHandler.IsDashing && MovementHandler.IsSliding);
-            At(dashState, idleState, () => IsStableOnGround && !MovementHandler.IsDashing && !MovementHandler.IsCrouching && !MovementHandler.IsSliding && HorizontalSpeed <= 0.05f);
-            At(dashState, runState, () => IsStableOnGround && !MovementHandler.IsDashing && !MovementHandler.IsCrouching && !MovementHandler.IsSliding && MovementHandler.IsRunning && HorizontalSpeed > 0.05f);
-            At(dashState, walkState, () => IsStableOnGround && !MovementHandler.IsDashing && !MovementHandler.IsCrouching && !MovementHandler.IsSliding && !MovementHandler.IsRunning && HorizontalSpeed > 0.05f);
+            At(dashState, idleState, () => IsStableOnGround && !MovementHandler.IsDashing && !MovementHandler.IsCrouching && HorizontalSpeed <= 0.05f);
+            At(dashState, runState, () => IsStableOnGround && !MovementHandler.IsDashing && !MovementHandler.IsCrouching && MovementHandler.IsRunning && HorizontalSpeed > 0.05f);
+            At(dashState, walkState, () => IsStableOnGround && !MovementHandler.IsDashing && !MovementHandler.IsCrouching && !MovementHandler.IsRunning && HorizontalSpeed > 0.05f);
 
             // Stance transitions restore the appropriate locomotion state.
             At(crouchState, idleState, () => IsStableOnGround && !MovementHandler.IsCrouching && HorizontalSpeed <= 0.05f);
             At(crouchState, runState, () => IsStableOnGround && !MovementHandler.IsCrouching && MovementHandler.IsRunning && HorizontalSpeed > 0.05f);
             At(crouchState, walkState, () => IsStableOnGround && !MovementHandler.IsCrouching && !MovementHandler.IsRunning && HorizontalSpeed > 0.05f);
-            At(slideState, crouchState, () => IsStableOnGround && !MovementHandler.IsSliding && MovementHandler.IsCrouching);
-            At(slideState, idleState, () => IsStableOnGround && !MovementHandler.IsSliding && !MovementHandler.IsCrouching && HorizontalSpeed <= 0.05f);
-            At(slideState, runState, () => IsStableOnGround && !MovementHandler.IsSliding && !MovementHandler.IsCrouching && MovementHandler.IsRunning && HorizontalSpeed > 0.05f);
-            At(slideState, walkState, () => IsStableOnGround && !MovementHandler.IsSliding && !MovementHandler.IsCrouching && !MovementHandler.IsRunning && HorizontalSpeed > 0.05f);
 
             // Landing transitions restore the appropriate ground locomotion state.
             At(jumpState, idleState, () => IsStableOnGround && !MovementHandler.IsJumpActive && HorizontalSpeed <= 0.05f);

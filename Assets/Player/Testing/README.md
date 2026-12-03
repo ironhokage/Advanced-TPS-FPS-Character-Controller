@@ -16,14 +16,14 @@ The `Player.Movement.Tests` assembly contains NUnit tests for the pure movement 
 
 ## Movement profiles and comparison
 
-Create reusable assets through **Create → Character Controller → Movement Profile** to bundle ground and air movement, jump, walk/run, crouch/slide, dash and camera-motion tuning. Assign the profile on PlayerBrainController; individual settings remain as fallbacks. Use **Tools → Character Controller → Compare Movement Profiles** to inspect two ScriptableObject settings assets side by side. The candidate column is editable; changes apply to the candidate asset and should be saved deliberately.
+Create reusable assets through **Create → Character Controller → Movement Profile** to bundle ground and air movement, jump, walk/run, crouch and dash tuning. Assign the profile on PlayerBrainController; individual settings remain as fallbacks. Use **Tools → Character Controller → Compare Movement Profiles** to inspect two ScriptableObject settings assets side by side. The candidate column is editable; changes apply to the candidate asset and should be saved deliberately.
 
 ## Dash and controls
 
-- Dash uses the existing Dash input action (Space / gamepad X or Square) and the serialized DashSettings in the PlayerBrainController or MovementProfile.
-- Crouch uses Left Ctrl / gamepad buttonEast. If sprinting above the slide threshold, crouch starts a momentum slide.
+- Jump uses Space (F remains an alternate); Dash uses Left Alt / gamepad X or Square and the serialized DashSettings in PlayerBrainController or MovementProfile.
+- Crouch uses Left Ctrl / gamepad buttonEast. It only changes capsule height and applies the configured crouch movement multiplier; there is no slide behavior.
 - Call UniversalInputManager.StartRebinding(actionName, bindingIndex) from a settings UI to begin an interactive rebind. Overrides are saved to PlayerPrefs; ResetBindingOverrides restores defaults.
-- PlayerControllerPreferences exposes persistent camera sensitivity, invert-Y and head-bob preferences.
+- PlayerControllerPreferences exposes persistent camera sensitivity and invert-Y preferences. Head-bob has been removed.
 
 ## Performance sampling
 
