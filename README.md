@@ -45,12 +45,15 @@ The repository contains systems for:
 | Input | Unity Input System via **UniversalInputManager** |
 | Perspective | Separate Cinemachine FPS and TPS virtual cameras |
 | Ground locomotion | Configurable walk/run settings, acceleration, deceleration, slope and direction factors |
-| Air movement | Air steering and velocity limiting |
-| Jumping | Jump input, jump buffering and takeoff velocity |
-| State machine | Idle, walk, run, jump and in-air states |
-| Camera | Rotation, position, zoom, dynamic FOV and procedural effects |
-| Spring utilities | Float, Vector2 and Vector3 spring implementations |
-| Experiments | Optional movement diagnostics and a place for isolated prototypes |
+| Air movement | Configurable air steering, velocity limiting, gravity and drag |
+| Jumping | Jump buffering, coyote time and takeoff velocity |
+| Stance and traversal | Crouch, momentum slide, dash and swimming-volume movement |
+| State machine | Idle, walk, run, jump, in-air, crouch, slide, dash and swimming states |
+| Camera | Rotation, smoothed TPS position/rotation, zoom, dynamic FOV and optional first-person head-bob |
+| Movement profiles | Reusable ScriptableObject bundles for ground/air/jump, walk/run, stance, dash and camera tuning |
+| Input | Persistent interactive binding overrides and player-facing camera preferences |
+| Tests and tools | EditMode movement-math tests, test-scene generator, profile comparison and optional profiler counters |
+| Experiments | F3 movement diagnostics, Scene-view gizmos and isolated prototypes |
 
 These are code-level observations, not a claim that every feature has passed a complete playtest. Validate the controller with the checklist in [the roadmap](docs/roadmap.md).
 
@@ -77,7 +80,7 @@ The repository currently has no root LICENSE file. Do not assume the whole proje
 5. Check the player prefab/scene object has its serialized references assigned:
    - KCC motor
    - Universal input manager
-   - Walk and Run settings
+   - Walk and Run settings, or an assigned MovementProfile (which can bundle the movement settings)
    - FPS and TPS Cinemachine cameras tagged **FPSVCam** and **TPSVCam**
    - Required Addressables settings and entries
 6. Enter Play Mode and test the controls below.
@@ -96,9 +99,10 @@ These are the bindings currently stored in **Assets/Player/Input/UniversalInputA
 | Run | Left Shift | Left stick press |
 | Change camera | V | Select / touchpad button |
 | Zoom | Mouse wheel | D-pad |
-| Dash | Space | Not currently bound |
+| Dash | Space | X / Square (west face button) |
+| Crouch / slide | Left Ctrl | B / Circle (east face button) |
 
-The Input Actions asset also contains a separate **UserElements** map and an unused **New action map**. Dash and crouch are not yet integrated into the main movement state graph; see the audit.
+Inside a SwimmingVolume, Jump performs an upward swim stroke and Crouch performs a downward stroke. Crouch starts a slide when sprinting above the configured slide-start speed. Input bindings can be changed through UniversalInputManager.StartRebinding(actionName, bindingIndex); overrides are persisted in PlayerPrefs. Camera sensitivity, invert-Y and head-bob preferences are also persisted through PlayerControllerPreferences.
 
 ## Project structure
 
@@ -144,7 +148,7 @@ The primary controller stays in **Assets/Player/Scripts**. Optional experiments 
 3. Enter Play Mode.
 4. Press **F3** to toggle the overlay.
 
-It shows the current state, speed, velocity, grounding information, ground normal and approximate FPS. It is a lightweight diagnostic overlay, not a replacement for the Unity Profiler.
+It shows the current state, speed, velocity, ground contact/slope information, last landing impact, crouch/slide/dash/swimming state and approximate FPS. Add MovementPerformanceMonitor beside it to display whichever CPU/GPU/memory counters the current platform exposes. It is a lightweight diagnostic aid, not a replacement for Unity Profiler captures.
 
 Keep prototypes isolated until they've been tested. Promote an experiment into the main controller only after checking FPS and TPS, keyboard and gamepad input, slopes, jumping and landings.
 
@@ -169,7 +173,7 @@ For a Unity Professional license, add:
 
 GameCI's Unity Builder uses these credentials to activate Unity during CI. Without them, the cross-platform validation jobs still run, and the Unity build jobs report that they were skipped. See the [GameCI builder documentation](https://game.ci/docs/github/builder/) and [license activation guide](https://game.ci/docs/github/activation/).
 
-The project does not yet contain a dedicated EditMode/PlayMode test suite. CI therefore does not pretend that automated gameplay tests exist; the Unity builds serve as compilation/import/build checks until tests are added.
+The project now contains an EditMode NUnit suite for pure jump-timing, landing-impact and crouch/slide calculations. Live KCC, state-machine, camera, input and swimming behavior still require Play Mode verification; the Unity Test Runner suite is not yet executed by CI.
 
 ## Building locally
 
@@ -185,7 +189,9 @@ The checked-in Build Settings currently enable **Assets/OutdoorsScene.unity**. C
 - [Architecture overview](docs/architecture.md)
 - [Bug audit and known limitations](docs/bug-audit.md)
 - [Upgrade roadmap and playtest checklist](docs/roadmap.md)
-- [Movement experiments](Assets/Player/Experiments/README.md)
+- [Movement experiments and diagnostics](Assets/Player/Experiments/README.md)
+- [Movement test matrix](docs/movement-test-matrix.md)
+- [Movement test tools](Assets/Player/Testing/README.md)
 - [Movement development plan](docs/movement-development-plan.md)
 
 ## Development approach
