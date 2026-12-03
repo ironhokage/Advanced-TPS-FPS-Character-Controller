@@ -64,6 +64,9 @@ namespace Player.Experiments
             GUILayout.Label($"Crouching / sliding: {player.IsCrouching} / {player.IsSliding}");
             GUILayout.Label($"Found ground: {motor.GroundingStatus.FoundAnyGround}");
             GUILayout.Label($"Ground normal: {motor.GroundingStatus.GroundNormal}");
+            GUILayout.Label($"Slope angle: {Vector3.Angle(motor.GroundingStatus.GroundNormal, motor.CharacterUp):F1}°");
+            GUILayout.Label($"Ground collider: {motor.GroundingStatus.GroundCollider?.name ?? "None"}");
+            GUILayout.Label($"Snap prevented: {motor.GroundingStatus.SnappingPrevented}");
             GUILayout.Label($"Frame rate: {fps:F0} FPS");
             if (performanceMonitor != null)
             {
