@@ -1,6 +1,7 @@
 using System.IO;
 using KinematicCharacterController;
 using Player.Experiments;
+using Player.Managers.Movement;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
