@@ -13,7 +13,6 @@ namespace Player.Scripts.Managers
         {
             [Range(0.1f, 3f)] public float CameraSensitivityMultiplier = 1f;
             public bool InvertCameraY;
-            public bool EnableHeadBob = true;
         }
 
         public static Preferences Current { get; private set; } = new();
@@ -26,14 +25,8 @@ namespace Player.Scripts.Managers
             var json = PlayerPrefs.GetString(PreferencesKey, string.Empty);
             if (!string.IsNullOrEmpty(json))
             {
-                try
-                {
-                    Current = JsonUtility.FromJson<Preferences>(json) ?? new Preferences();
-                }
-                catch
-                {
-                    Current = new Preferences();
-                }
+                try { Current = JsonUtility.FromJson<Preferences>(json) ?? new Preferences(); }
+                catch { Current = new Preferences(); }
             }
 
             Current.CameraSensitivityMultiplier = Mathf.Clamp(Current.CameraSensitivityMultiplier, 0.1f, 3f);
@@ -66,13 +59,6 @@ namespace Player.Scripts.Managers
         {
             Load();
             Current.InvertCameraY = inverted;
-            Save();
-        }
-
-        public static void SetHeadBobEnabled(bool enabled)
-        {
-            Load();
-            Current.EnableHeadBob = enabled;
             Save();
         }
     }
