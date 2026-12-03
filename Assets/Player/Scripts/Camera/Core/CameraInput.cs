@@ -6,6 +6,7 @@ using Player.Input;
 using Player.Input.Interface;
 using Player.Interfaces.Input;
 using Player.PlayerSettings.Camera;
+using Player.Scripts.Managers;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
@@ -75,6 +76,12 @@ namespace Player.Camera.Core
                 UniversalInputManager.TypeOfInput.Joystick => joystick,
                 _ => Vector2.zero
             };
+
+            PlayerControllerPreferences.Load();
+            var preferences = PlayerControllerPreferences.Current;
+            FinalInput *= preferences.CameraSensitivityMultiplier;
+            if (preferences.InvertCameraY)
+                FinalInput.y = -FinalInput.y;
 
             return FinalInput;
         }
