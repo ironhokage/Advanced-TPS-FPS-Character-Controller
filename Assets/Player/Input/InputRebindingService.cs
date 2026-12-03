@@ -30,6 +30,25 @@ namespace Player.Input
             try
             {
                 _actions.LoadBindingOverridesFromJson(json);
+
+                // Dash moved from Space to Left Alt so Space can be the primary
+                // jump key. Remove only the obsolete saved Dash override.
+                var dash = _actions.FindAction("Dash", false);
+                var removedLegacyDashBinding = false;
+                if (dash != null)
+                {
+                    for (var i = 0; i < dash.bindings.Count; i++)
+                    {
+                        if (dash.bindings[i].overridePath == "<Keyboard>/space")
+                        {
+                            dash.RemoveBindingOverride(i);
+                            removedLegacyDashBinding = true;
+                        }
+                    }
+                }
+
+                if (removedLegacyDashBinding)
+                    SaveOverrides();
             }
             catch (Exception exception)
             {
