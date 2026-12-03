@@ -67,6 +67,18 @@ namespace Player.Tests
         }
 
         [Test]
+        public void MotorValidationClampsMovementAndDecollisionIterationsToSafeMinimums()
+        {
+            _motor.MaxMovementIterations = 0;
+            _motor.MaxDecollisionIterations = 0;
+
+            _motor.ValidateData();
+
+            Assert.That(_motor.MaxMovementIterations, Is.EqualTo(1));
+            Assert.That(_motor.MaxDecollisionIterations, Is.EqualTo(1));
+        }
+
+        [Test]
         public void InternalOverlapBufferGrowsAndRepeatsTheQueryWhenFull()
         {
             FieldInfo bufferField = typeof(KinematicCharacterMotor).GetField(
