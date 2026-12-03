@@ -70,11 +70,9 @@ namespace Player.Managers.Movement
             var crouchState = new CrouchState(this, animator: null);
             var slideState = new SlideState(this, animator: null);
             var dashState = new DashState(this, animator: null);
-            var swimmingState = new SwimmingState(this, animator: null);
 
             // Global transitions are registered first so jump and airborne
             // states take priority over ordinary ground locomotion transitions.
-            Any(swimmingState, () => MovementHandler.IsSwimming);
             Any(jumpState, () => IsStableOnGround && MovementHandler.IsJumpActive);
             Any(dashState, () => MovementHandler.IsDashing);
             Any(inAirState, () => !IsStableOnGround);
@@ -92,19 +90,13 @@ namespace Player.Managers.Movement
             At(runState, idleState, () => IsStableOnGround && !MovementHandler.IsRunning && HorizontalSpeed <= 0.05f);
             At(runState, walkState, () => IsStableOnGround && !MovementHandler.IsRunning && HorizontalSpeed > 0.05f);
 
-            // Dash and swimming return to the correct locomotion state when they end.
+            // Dash returns to the correct locomotion state when it ends.
             At(dashState, inAirState, () => !IsStableOnGround && !MovementHandler.IsDashing);
             At(dashState, crouchState, () => IsStableOnGround && !MovementHandler.IsDashing && MovementHandler.IsCrouching);
             At(dashState, slideState, () => IsStableOnGround && !MovementHandler.IsDashing && MovementHandler.IsSliding);
             At(dashState, idleState, () => IsStableOnGround && !MovementHandler.IsDashing && !MovementHandler.IsCrouching && !MovementHandler.IsSliding && HorizontalSpeed <= 0.05f);
             At(dashState, runState, () => IsStableOnGround && !MovementHandler.IsDashing && !MovementHandler.IsCrouching && !MovementHandler.IsSliding && MovementHandler.IsRunning && HorizontalSpeed > 0.05f);
             At(dashState, walkState, () => IsStableOnGround && !MovementHandler.IsDashing && !MovementHandler.IsCrouching && !MovementHandler.IsSliding && !MovementHandler.IsRunning && HorizontalSpeed > 0.05f);
-
-            At(swimmingState, inAirState, () => !MovementHandler.IsSwimming && !IsStableOnGround);
-            At(swimmingState, crouchState, () => !MovementHandler.IsSwimming && IsStableOnGround && MovementHandler.IsCrouching);
-            At(swimmingState, idleState, () => !MovementHandler.IsSwimming && IsStableOnGround && !MovementHandler.IsCrouching && HorizontalSpeed <= 0.05f);
-            At(swimmingState, runState, () => !MovementHandler.IsSwimming && IsStableOnGround && !MovementHandler.IsCrouching && MovementHandler.IsRunning && HorizontalSpeed > 0.05f);
-            At(swimmingState, walkState, () => !MovementHandler.IsSwimming && IsStableOnGround && !MovementHandler.IsCrouching && !MovementHandler.IsRunning && HorizontalSpeed > 0.05f);
 
             // Stance transitions restore the appropriate locomotion state.
             At(crouchState, idleState, () => IsStableOnGround && !MovementHandler.IsCrouching && HorizontalSpeed <= 0.05f);
