@@ -65,10 +65,19 @@ namespace Player.Managers.Movement
         #endregion
 
         #region Initialization
-        public async UniTask<MovementSettings> Initialize(CancellationToken cancellationToken = default)
+        public async UniTask<MovementSettings> Initialize(
+            CancellationToken cancellationToken = default,
+            MovementSettings settingsOverride = null)
         {
             _movingPreviousDirection = ForwardBody;
             _previousVelocityDirection = ForwardBody;
+
+            if (settingsOverride != null)
+            {
+                Settings = settingsOverride;
+                SetupInterfaces();
+                return Settings;
+            }
 
             try
             {
