@@ -58,7 +58,6 @@ The goal is to preserve the existing PlayerBrainController + Kinematic Character
 - [x] Add optional runtime ProfilerRecorder counters and expose supported metrics through F3.
 - [ ] Verify the new eased FPS/TPS transition framing in Play Mode at different movement speeds.
 - [ ] Capture Unity Profiler baselines and compare CPU/GPU frame time, GC allocation and memory on target hardware.
-- [ ] Review whether the legacy HeadBobManager prototype can be removed after confirming there are no external references.
 
 ### 6. Tooling and documentation
 
