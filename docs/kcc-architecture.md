@@ -48,6 +48,25 @@ Assign the controller before the first simulation tick. Keep callback work deter
 - The motor system derives linear and angular velocity from the previous transient pose to this goal.
 - Do not move the Transform or Rigidbody directly inside the callback; return the target pose instead.
 
+## Scaling and profiling
+
+The system preallocates the motor and mover registries using `KCCSettings.MotorsListInitialCapacity` and `MoversListInitialCapacity` (both default to 100). During simulation it copies the active registries into reusable arrays. Those arrays grow only when the number of registered components exceeds their current capacity, and their references are cleared after each tick.
+
+The snapshot has two purposes: it avoids per-tick `ToArray()` allocations, and it prevents callbacks that enable/disable characters or movers from changing the collection currently being iterated. A component disabled during a callback is skipped in later phases; newly enabled components begin simulation on the next tick.
+
+The collision path also uses expandable, reusable query buffers. Rare capacity growth allocates; steady-state queries within the warmed-up capacities do not resize those buffers. Component lookups in collision handling use `TryGetComponent`, and Transform access uses the built-in `transform` property.
+
+### Repeatable profiling pass
+
+1. Set the expected character and mover counts in `KCCSettings` before the scene starts.
+2. Warm up the scene, then profile fixed-step simulation at 1, 50, 100, 250 and 500 active motors.
+3. Record CPU time for `KinematicCharacterSystem.Simulate`, `KinematicCharacterMotor.UpdatePhase1` and `UpdatePhase2`.
+4. Watch GC Alloc during steady-state movement and note whether query-buffer growth counters increase.
+5. Repeat with stairs, dense colliders, moving platforms and multiple characters pushing dynamic rigidbodies.
+6. Compare builds on the same hardware, Unity version, fixed timestep and scene; do not compare editor-only timings with player-build timings.
+
+No benchmark numbers are claimed by this repository yet. Capture the baseline on the target Unity Editor/player build before deciding whether more invasive optimizations are worthwhile.
+ 
 ## Physics mover rotation, momentum and teleports
 
 A mover's angular velocity is represented as a world-space axis-angle vector in radians per second. The motor converts that vector to an angle-axis quaternion when calculating the linear velocity of a point offset from the mover's center of mass and when rotating a character carried by the mover. This avoids treating angular-velocity components as independent Euler angles, which is incorrect for arbitrary rotation axes.
