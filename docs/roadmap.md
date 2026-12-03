@@ -14,7 +14,6 @@ The goal is to preserve the existing PlayerBrainController + Kinematic Character
 - [x] Add configurable crouch with capsule resizing and obstruction checks before standing.
 - [x] Add momentum-based sliding with friction, steering and duration limits.
 - [x] Connect dash input to a configurable dash manager and state-machine state.
-- [x] Add trigger-based swimming volumes with buoyancy, drag and vertical swim strokes.
 - [x] Add reusable MovementProfile assets that can bundle ground, air, jump, walk/run, stance, dash and camera settings.
 - [x] Add persistent interactive input rebinding and player-facing camera preferences.
 - [x] Add crouch/slide state-machine states and keyboard/gamepad input bindings.
@@ -42,7 +41,7 @@ The goal is to preserve the existing PlayerBrainController + Kinematic Character
 
 - [x] Add a dedicated math assembly and EditMode NUnit tests for crouch-height constraints, slide friction and steering.
 - [ ] Run the EditMode suite in Unity Test Runner.
-- [ ] Add PlayMode tests for the actual PlayerBrainController, input lifecycle, coyote-time boundaries, crouch obstruction, dash, swimming and moving-platform behavior.
+- [ ] Add PlayMode tests for the actual PlayerBrainController, input lifecycle, coyote-time boundaries, crouch obstruction, dash and moving-platform behavior.
 - [ ] Add test results or CI execution once the Unity Test Runner setup is validated in the Editor.
 
 ### 4. Character movement extensions
@@ -51,7 +50,6 @@ The goal is to preserve the existing PlayerBrainController + Kinematic Character
 - [x] Add slide initiation while running, planar momentum preservation, steering, friction and maximum duration.
 - [ ] Verify crouch under low ceilings, standing after leaving obstructions, and slide behavior on slopes.
 - [ ] Verify dash cooldown, air-dash policy and collision behavior.
-- [ ] Verify water volume entry/exit, buoyancy, vertical strokes and movement resumption.
 - [ ] Decide whether jumping during a slide should be allowed and connect the existing jump setting consistently.
 
 ### 5. Camera and performance
