@@ -198,6 +198,7 @@ namespace Player.Scripts.Managers
             }
             else
             {
+                _crouchSlideManager.CancelSlide();
                 _playerInAirMovementManager.HandleInAirMovement(
                     ref currentVelocity,
                     _moveInputVector,
@@ -221,7 +222,7 @@ namespace Player.Scripts.Managers
             if (InputManager == null)
                 return;
 
-            InputManager.OnJumpTriggered += _jumpManager.HandleJumpPressed;
+            InputManager.OnJumpTriggered += OnJumpPressed;
             InputManager.OnJumpReleased += _jumpManager.HandleJumpReleased;
             InputManager.OnRunStarted += OnRunStarted;
             InputManager.OnRunStopped += _runManager.HandleRunReleased;
@@ -233,7 +234,7 @@ namespace Player.Scripts.Managers
         {
             if (InputManager != null)
             {
-                InputManager.OnJumpTriggered -= _jumpManager.HandleJumpPressed;
+                InputManager.OnJumpTriggered -= OnJumpPressed;
                 InputManager.OnJumpReleased -= _jumpManager.HandleJumpReleased;
                 InputManager.OnRunStarted -= OnRunStarted;
                 InputManager.OnRunStopped -= _runManager.HandleRunReleased;
@@ -254,6 +255,16 @@ namespace Player.Scripts.Managers
             _playerInAirMovementManager.ReleaseSettings();
             _jumpManager.ReleaseSettings();
             _crouchSlideManager.Reset();
+        }
+
+        private void OnJumpPressed()
+        {
+            if (_crouchSlideManager.IsSliding &&
+                _jumpManager.Settings != null &&
+                !_jumpManager.Settings.AllowJumpingWhenSliding)
+                return;
+
+            _jumpManager.HandleJumpPressed();
         }
 
         private void OnCrouchPressed()
