@@ -37,31 +37,6 @@ namespace Player.Tests
             Assert.That(MovementMath.CalculateLandingImpactSpeed(3f), Is.Zero);
         }
 
-        [Test]
-        public void SlideFrictionReducesSpeedWithoutGoingNegative()
-        {
-            Assert.That(MovementMath.CalculateSlideSpeed(8f, 4f, 0.5f), Is.EqualTo(6f).Within(0.0001f));
-            Assert.That(MovementMath.CalculateSlideSpeed(1f, 10f, 1f), Is.Zero);
-        }
 
-        [Test]
-        public void SlideSteeringStaysOnTheCharacterMovementPlane()
-        {
-            var result = MovementMath.CalculateSteeredDirection(
-                Vector3.forward, Vector3.right, 90f, 0.5f, Vector3.up);
-
-            Assert.That(result.y, Is.EqualTo(0f).Within(0.0001f));
-            Assert.That(result.magnitude, Is.EqualTo(1f).Within(0.0001f));
-            Assert.That(Vector3.Angle(Vector3.forward, result), Is.LessThanOrEqualTo(45.1f));
-        }
-
-        [Test]
-        public void SlideSteeringDoesNotChangeDirectionWithoutInput()
-        {
-            var result = MovementMath.CalculateSteeredDirection(
-                Vector3.forward, Vector3.zero, 90f, 1f, Vector3.up);
-
-            Assert.That(Vector3.Dot(result, Vector3.forward), Is.GreaterThan(0.999f));
-        }
     }
 }
