@@ -38,8 +38,18 @@ namespace Player.Managers.Movement
         private float _maxAirMoveSpeed;
         #endregion
 
-        public async UniTask<InAirMovementSettings> Initialize(CancellationToken cancellationToken = default)
+        public async UniTask<InAirMovementSettings> Initialize(
+            CancellationToken cancellationToken = default,
+            InAirMovementSettings settingsOverride = null)
         {
+            if (settingsOverride != null)
+            {
+                Settings = settingsOverride;
+                _airAccelerationSpeed = Settings.AirAccelerationSpeed;
+                _maxAirMoveSpeed = Settings.MaxAirMoveSpeed;
+                return Settings;
+            }
+
             try
             {
                 _settingsHandle = Addressables.LoadAssetAsync<InAirMovementSettings>("AirMovementSettings");
