@@ -41,7 +41,7 @@ namespace Player.Managers.Movement
         public UniTask<InAirMovementSettings> Initialize() => Initialize(CancellationToken.None, null);
 
         public async UniTask<InAirMovementSettings> Initialize(
-            CancellationToken cancellationToken = default,
+            CancellationToken cancellationToken,
             InAirMovementSettings settingsOverride = null)
         {
             if (settingsOverride != null)
