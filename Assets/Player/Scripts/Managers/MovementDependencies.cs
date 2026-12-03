@@ -42,6 +42,7 @@ namespace Player.Scripts.Managers
         private Vector3 _moveInputVector;
         private float _lastFpsYaw;
         private bool _wasInFps;
+        private bool _dashInputHeld;
 
         public UniTask InitializeMovementDependencies(CancellationTokenSource ctx) =>
             InitializeMovementDependencies(ctx != null ? ctx.Token : CancellationToken.None);
@@ -201,6 +202,7 @@ namespace Player.Scripts.Managers
             InputManager.OnCrouchTriggered += OnCrouchPressed;
             InputManager.OnCrouchReleased += _crouchManager.HandleCrouchReleased;
             InputManager.OnDashTriggered += OnDashPressed;
+            InputManager.OnDashReleased += OnDashReleased;
         }
 
         public void DisableDependency()
@@ -214,10 +216,12 @@ namespace Player.Scripts.Managers
                 InputManager.OnCrouchTriggered -= OnCrouchPressed;
                 InputManager.OnCrouchReleased -= _crouchManager.HandleCrouchReleased;
                 InputManager.OnDashTriggered -= OnDashPressed;
+                InputManager.OnDashReleased -= OnDashReleased;
             }
 
             _runManager.HandleRunReleased();
             _crouchManager.HandleCrouchReleased();
+            _dashInputHeld = false;
             _dashManager.Cancel();
         }
 
@@ -247,8 +251,19 @@ namespace Player.Scripts.Managers
 
         private void OnDashPressed()
         {
+            // A dash is a press-edge action: holding the button must never queue
+            // another dash when the current dash/cooldown finishes.
+            if (_dashInputHeld)
+                return;
+
+            _dashInputHeld = true;
             if (IsActive && Motor != null)
                 _dashManager.TryStart(_moveInputVector, Motor.GroundingStatus.IsStableOnGround);
+        }
+
+        private void OnDashReleased()
+        {
+            _dashInputHeld = false;
         }
 
         private void OnRunStarted()
