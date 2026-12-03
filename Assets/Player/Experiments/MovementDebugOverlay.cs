@@ -54,7 +54,7 @@ namespace Player.Experiments
             var verticalSpeed = Vector3.Dot(motor.Velocity, motor.CharacterUp);
             var horizontalSpeed = Vector3.ProjectOnPlane(motor.Velocity, motor.CharacterUp).magnitude;
 
-            GUILayout.BeginArea(new Rect(12f, 12f, 380f, 250f), GUI.skin.box);
+            GUILayout.BeginArea(new Rect(12f, 12f, 400f, 430f), GUI.skin.box);
             GUILayout.Label("MOVEMENT DIAGNOSTICS  [F3]");
             GUILayout.Label($"State: {state?.GetType().Name ?? "Not initialized"}");
             GUILayout.Label($"Speed: {motor.Velocity.magnitude:F2} m/s");
