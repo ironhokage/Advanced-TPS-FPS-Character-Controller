@@ -156,6 +156,21 @@ namespace Player.Input
                 });
 
             BindAction(
+                "Crouch",
+                context =>
+                {
+                    OnCrouchTriggered?.Invoke();
+                    DetectInputDevice(context);
+                    LogInput("[Input] Crouch: Started");
+                },
+                context =>
+                {
+                    OnCrouchReleased?.Invoke();
+                    DetectInputDevice(context);
+                    LogInput("[Input] Crouch: Released");
+                });
+
+            BindAction(
                 "Zoom",
                 context =>
                 {
