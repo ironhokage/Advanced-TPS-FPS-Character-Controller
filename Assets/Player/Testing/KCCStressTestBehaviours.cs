@@ -12,7 +12,7 @@ namespace Player.Testing
         public KinematicCharacterMotor Motor { get; set; }
         public float Speed = 2f;
         public float TurnRate = 0.8f;
-        private float _phaseOffset;
+        [SerializeField] private float _phaseOffset;
         public float PhaseOffset
         {
             get { return _phaseOffset; }
