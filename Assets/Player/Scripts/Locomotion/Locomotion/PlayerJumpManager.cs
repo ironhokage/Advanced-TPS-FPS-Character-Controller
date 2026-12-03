@@ -4,6 +4,7 @@ using Cysharp.Threading.Tasks;
 using KinematicCharacterController;
 using Player.Managers.Interfaces;
 using Player.PlayerSettings.Jump;
+using Player.Testing.Math;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
 
@@ -83,7 +84,7 @@ namespace Player.Locomotion.Locomotion
                 return;
             }
 
-            if (Motor.GroundingStatus.IsStableOnGround || _coyoteTimeCounter > 0f)
+            if (Motor.GroundingStatus.IsStableOnGround || MovementMath.IsWithinCoyoteWindow(_coyoteTimeCounter))
             {
                 BeginJump();
             }
@@ -128,11 +129,11 @@ namespace Player.Locomotion.Locomotion
             if (isStableOnGround && !IsJumpActive)
                 _coyoteTimeCounter = Mathf.Max(0f, Settings.CoyoteTime);
             else if (!isStableOnGround)
-                _coyoteTimeCounter = Mathf.Max(0f, _coyoteTimeCounter - elapsed);
+                _coyoteTimeCounter = MovementMath.AdvanceTimer(_coyoteTimeCounter, elapsed);
 
-            _jumpBufferCounter = Mathf.Max(0f, _jumpBufferCounter - elapsed);
+            _jumpBufferCounter = MovementMath.AdvanceTimer(_jumpBufferCounter, elapsed);
 
-            if (_jumpBufferCounter > 0f && isStableOnGround)
+            if (MovementMath.ShouldConsumeJumpBuffer(_jumpBufferCounter, isStableOnGround))
                 BeginJump();
         }
 
