@@ -30,8 +30,24 @@ namespace KinematicCharacterController
             _instance = null;
             _ownsSettings = false;
             Settings = null;
-            CharacterMotors.Clear();
-            PhysicsMovers.Clear();
+            // Preserve live scene components when Enter Play Mode has scene reload disabled,
+            // while removing destroyed Unity objects left by a previous session.
+            for (int i = CharacterMotors.Count - 1; i >= 0; i--)
+            {
+                if (CharacterMotors[i] == null)
+                {
+                    CharacterMotors.RemoveAt(i);
+                }
+            }
+
+            for (int i = PhysicsMovers.Count - 1; i >= 0; i--)
+            {
+                if (PhysicsMovers[i] == null)
+                {
+                    PhysicsMovers.RemoveAt(i);
+                }
+            }
+
             _lastCustomInterpolationStartTime = -1f;
             _lastCustomInterpolationDeltaTime = -1f;
         }
@@ -63,6 +79,34 @@ namespace KinematicCharacterController
             }
 
             EnsureSettings();
+        }
+
+        /// <summary>
+        /// Rebuilds the runtime registries after scene loading. This also covers Enter Play Mode
+        /// configurations where scene objects survive without receiving another OnEnable callback.
+        /// </summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void RegisterLoadedSceneComponents()
+        {
+            KinematicCharacterMotor[] motors = FindObjectsByType<KinematicCharacterMotor>(FindObjectsSortMode.None);
+            PhysicsMover[] movers = FindObjectsByType<PhysicsMover>(FindObjectsSortMode.None);
+
+            if (motors.Length == 0 && movers.Length == 0)
+            {
+                return;
+            }
+
+            EnsureCreation();
+
+            for (int i = 0; i < motors.Length; i++)
+            {
+                RegisterCharacterMotor(motors[i]);
+            }
+
+            for (int i = 0; i < movers.Length; i++)
+            {
+                RegisterPhysicsMover(movers[i]);
+            }
         }
 
         private static void EnsureSettings()
