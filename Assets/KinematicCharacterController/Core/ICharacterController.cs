@@ -1,50 +1,48 @@
-﻿using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace KinematicCharacterController
 {
+    /// <summary>
+    /// Supplies gameplay-specific rotation, velocity and collision policy to a KinematicCharacterMotor.
+    /// Assign an implementation to the motor's CharacterController property before its first simulation tick.
+    /// </summary>
+    /// <remarks>
+    /// Per simulation tick, the motor calls BeforeCharacterUpdate, performs phase-one grounding and
+    /// attachment work, calls PostGroundingUpdate when grounding is enabled, then calls UpdateRotation
+    /// and UpdateVelocity during phase two before AfterCharacterUpdate. Collision callbacks are invoked
+    /// during the corresponding physics queries.
+    /// </remarks>
     public interface ICharacterController
     {
-        /// <summary>
-        /// This is called when the motor wants to know what its rotation should be right now
-        /// </summary>
+        /// <summary>Updates the character's target rotation for this simulation step.</summary>
         void UpdateRotation(ref Quaternion currentRotation, float deltaTime);
-        /// <summary>
-        /// This is called when the motor wants to know what its velocity should be right now
-        /// </summary>
+
+        /// <summary>Updates the character's base velocity for this simulation step.</summary>
         void UpdateVelocity(ref Vector3 currentVelocity, float deltaTime);
-        /// <summary>
-        /// This is called before the motor does anything
-        /// </summary>
+
+        /// <summary>Called at the beginning of phase one, before the motor processes movement.</summary>
         void BeforeCharacterUpdate(float deltaTime);
-        /// <summary>
-        /// This is called after the motor has finished its ground probing, but before PhysicsMover/Velocity/etc.... handling
-        /// </summary>
+
+        /// <summary>Called after ground probing and before attached-rigidbody velocity is applied.</summary>
         void PostGroundingUpdate(float deltaTime);
-        /// <summary>
-        /// This is called after the motor has finished everything in its update
-        /// </summary>
+
+        /// <summary>Called after phase two has completed movement and collision processing.</summary>
         void AfterCharacterUpdate(float deltaTime);
-        /// <summary>
-        /// This is called after when the motor wants to know if the collider can be collided with (or if we just go through it)
-        /// </summary>
+
+        /// <summary>Returns whether a collider should participate in motor collision queries.</summary>
         bool IsColliderValidForCollisions(Collider coll);
-        /// <summary>
-        /// This is called when the motor's ground probing detects a ground hit
-        /// </summary>
+
+        /// <summary>Called for a collider hit during ground probing.</summary>
         void OnGroundHit(Collider hitCollider, Vector3 hitNormal, Vector3 hitPoint, ref HitStabilityReport hitStabilityReport);
-        /// <summary>
-        /// This is called when the motor's movement logic detects a hit
-        /// </summary>
+
+        /// <summary>Called for a collider hit during the movement sweep.</summary>
         void OnMovementHit(Collider hitCollider, Vector3 hitNormal, Vector3 hitPoint, ref HitStabilityReport hitStabilityReport);
-        /// <summary>
-        /// This is called after every move hit, to give you an opportunity to modify the HitStabilityReport to your liking
-        /// </summary>
-        void ProcessHitStabilityReport(Collider hitCollider, Vector3 hitNormal, Vector3 hitPoint, Vector3 atCharacterPosition, Quaternion atCharacterRotation, ref HitStabilityReport hitStabilityReport);
-        /// <summary>
-        /// This is called when the character detects discrete collisions (collisions that don't result from the motor's capsuleCasts when moving)
-        /// </summary>
+
+        /// <summary>Allows custom rules to modify the stability report produced for a collision.</summary>
+        void ProcessHitStabilityReport(Collider hitCollider, Vector3 hitNormal, Vector3 hitPoint,
+            Vector3 atCharacterPosition, Quaternion atCharacterRotation, ref HitStabilityReport hitStabilityReport);
+
+        /// <summary>Called when a discrete collision is detected outside the motor's movement capsule casts.</summary>
         void OnDiscreteCollisionDetected(Collider hitCollider);
     }
 }
