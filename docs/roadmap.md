@@ -1,75 +1,75 @@
 # Upgrade roadmap
 
-The goal is to preserve the existing character controller and make it dependable as a long-lived movement sandbox.
+The goal is to preserve the existing PlayerBrainController + Kinematic Character Controller architecture and make it dependable as a long-lived movement sandbox.
 
 ## Completed in this improvement pass
 
-- [x] Add configurable coyote time to the existing jump settings and jump manager.
-- [x] Expand the optional F3 overlay with horizontal/vertical speed and Scene-view velocity/ground-normal gizmos.
-- [x] Document a repeatable manual movement test matrix.
+- [x] Add configurable coyote time alongside jump buffering.
+- [x] Expand F3 diagnostics with horizontal/vertical speed, ground collider, slope angle and snap status.
+- [x] Add Scene-view velocity and ground-normal gizmos.
+- [x] Add optional ProfilerRecorder sampling for CPU, GPU, GC allocation and system memory counters.
+- [x] Add a generated movement test-scene builder with flat ground, slopes, stairs, ledges/low ceiling, landing platform and a KCC PhysicsMover platform.
+- [x] Add EditMode tests for pure crouch/slide movement calculations.
+- [x] Add a movement ScriptableObject profile comparison EditorWindow.
+- [x] Add configurable crouch with capsule resizing and obstruction checks before standing.
+- [x] Add momentum-based sliding with friction, steering and duration limits.
+- [x] Add crouch/slide state-machine states and keyboard/gamepad input bindings.
+- [x] Apply configured TPS camera position/rotation smoothing.
+- [x] Add optional, smoothed first-person head-bob driven by grounded planar velocity.
+- [x] Document the manual test matrix and editor tools.
 
-## Milestones
+## Remaining verification and follow-up
 
-### 1. Stabilize the controller
+### 1. Grounding and landing
 
-- [x] Inspect the Unity project structure and project/package versions.
-- [x] Correct FPS yaw accumulation and zero-vector movement fallback.
-- [x] Fix movement diagnostics and ground-speed soft-clamp interpolation.
-- [x] Make state transitions deterministic and prevent self-target global transitions from starving landing transitions.
-- [x] Connect jump/air/landing state paths.
-- [x] Add dependency validation and camera null guards.
-- [x] Harden Input Action registration, gamepad classification and device-removal handling.
-- [x] Guard the damped float spring against invalid parameters.
-- [x] Separate base zoom FOV from dynamic FOV modifiers and rebind effects on FPS/TPS switches.
-- [x] Apply immersive camera offset to the active camera transform.
-- [x] Guard pitch soft-zone and gamepad sensitivity edge cases.
-- [x] Validate jump and in-air settings after Addressables loading.
-- [x] Implement configurable coyote time alongside existing jump buffering.
-- [ ] Verify all behavior changes in the Unity Editor.
-- [ ] Run the manual movement checklist in `docs/movement-test-matrix.md`.
+- [x] Expose stable-ground, found-ground, slope-angle, ground-normal, collider and snapping diagnostics.
+- [x] Add repeatable test cases for slopes, steps, ledges, jumps and landings.
+- [ ] Verify grounding and landing behavior in Play Mode across frame rates and both camera modes.
+- [ ] Tune KCC grounding values only after recording a baseline and identifying a reproducible failure.
 
-### 2. Improve repository maintainability
+### 2. Movement test scene and moving platforms
 
-- [x] Remove tracked IDE workspace files and ignore local workspace directories.
-- [x] Add a dedicated Experiments folder and usage guide.
-- [x] Rewrite the root README and add architecture, bug-audit and roadmap documentation.
-- [x] Add cross-platform project validation.
-- [ ] Review third-party rights before deciding whether to add a root project license.
-- [ ] Consider assembly definitions only after mapping the real dependency graph.
+- [x] Add an Editor command to generate a dedicated movement test scene.
+- [x] Use the project's KCC PhysicsMover integration for the moving-platform test object.
+- [ ] Generate/open the scene in Unity and verify the project player prefab and platform behavior.
+- [ ] Record translating and rotating platform results in the movement test matrix.
 
-### 3. Cross-platform CI and automated tests
+### 3. Automated tests
 
-- [x] Add Windows and Linux static project-validation jobs.
-- [x] Add Unity Windows 64-bit and Linux 64-bit build jobs gated by Unity license secrets.
-- [ ] Configure the repository's Unity license secrets.
-- [ ] Verify green Windows and Linux player builds.
-- [ ] Establish a test assembly strategy that can test project code without destabilizing the existing Unity asset/assembly layout.
-- [ ] Add EditMode tests for pure movement math and state-machine transitions.
-- [ ] Add PlayMode tests for a small set of stable controller behaviors.
+- [x] Add a dedicated math assembly and EditMode NUnit tests for crouch-height constraints, slide friction and steering.
+- [ ] Run the EditMode suite in Unity Test Runner.
+- [ ] Add PlayMode tests for the actual PlayerBrainController, input lifecycle, coyote-time boundaries, crouch obstruction and moving-platform behavior.
+- [ ] Add test results or CI execution once the Unity Test Runner setup is validated in the Editor.
 
-### 4. Movement experiments
+### 4. Character movement extensions
 
-- [x] Add an optional F3 movement diagnostics overlay.
-- [x] Add velocity and ground-normal Scene-view gizmos.
-- [x] Add a reproducible manual movement test matrix.
-- [ ] Build a dedicated movement test scene with flat ground, slopes, stairs, ledges and moving platforms.
-- [ ] Add a configurable movement comparison tool for walk/run acceleration, braking and air-control settings.
-- [ ] Add a safe experiment template: hypothesis, settings, reproduction steps, observations and result.
+- [x] Add crouch stance with capsule-foot preservation and safe stand-up overlap checks.
+- [x] Add slide initiation while running, planar momentum preservation, steering, friction and maximum duration.
+- [ ] Verify crouch under low ceilings, standing after leaving obstructions, and slide behavior on slopes.
+- [ ] Decide whether jumping during a slide should be allowed and connect the existing jump setting consistently.
 
-### 5. Character movement extensions
+### 5. Camera and performance
 
-- [ ] Verify and document KCC moving-platform behavior using a project-owned test scene.
-- [ ] Design crouch as a reversible capsule/stance change, including obstruction checks before standing.
-- [ ] Design slide as a separate movement mode that consumes crouch/stance state rather than a second competing controller.
-- [ ] Prototype mantle/vault traversal in an isolated experiment before integrating it into the main state machine.
-- [ ] Review jump apex/variable-height behavior separately; do not activate the unfinished gravity/apex scaffolding as part of this pass.
-- [ ] Tune camera smoothing and head-bob only after recording a baseline and checking FPS/TPS.
+- [x] Apply exponential smoothing to TPS camera position and rotation using the existing setting.
+- [x] Add optional first-person head-bob with configurable amplitude, frequency and blend.
+- [x] Add optional runtime ProfilerRecorder counters and expose supported metrics through F3.
+- [ ] Verify camera switching does not preserve an unwanted head-bob offset.
+- [ ] Capture Unity Profiler baselines and compare CPU/GPU frame time, GC allocation and memory on target hardware.
+- [ ] Review whether the legacy HeadBobManager prototype can be removed after confirming there are no external references.
+
+### 6. Tooling and documentation
+
+- [x] Add a side-by-side ScriptableObject movement profile comparison window.
+- [x] Add a repeatable manual movement test matrix.
+- [x] Add setup instructions for the generated test scene, tests, comparison window and profiler overlay.
+- [ ] Verify all new Editor tooling in the target Unity Editor version.
 
 ## Explicitly out of scope
 
 - A new Gravity Manager or replacement gravity architecture.
+- Mantling and vaulting.
 - Multi-player support while the shared static contexts remain in place.
-- Broad controller rewrites or mass asset/folder moves.
+- A broad rewrite of the KCC motor or wholesale asset/folder moves.
 
 ## Definition of done for a movement change
 
@@ -77,14 +77,10 @@ A change is ready to merge into the primary controller only when:
 
 - The intended behavior is written down.
 - The change has a reproducible test case.
-- FPS and TPS camera modes were checked.
+- FPS and TPS camera modes were checked where relevant.
 - Keyboard and gamepad input were checked where applicable.
-- Grounded, airborne and landing behavior were checked.
+- Grounded, airborne, landing and stance behavior were checked.
 - No new console errors or missing serialized references were introduced.
 - Documentation reflects new settings and known limitations.
 
-## Working rhythm
-
-Keep each experiment small enough to finish in a sitting or two. Make the main controller the stable baseline, and keep prototypes isolated until their behavior is understood.
-
-**Human verification required:** static validation and CI cannot establish movement feel or prove serialized scene references work at runtime.
+**Human verification required:** static validation and CI cannot establish movement feel or prove serialized scene references, Addressables assets or runtime physics behavior work correctly.
