@@ -32,6 +32,9 @@ namespace Player.Scripts.Managers
         public bool IsSliding => _crouchSlideManager.IsSliding;
         public bool IsDashing => _dashManager.IsDashing;
         public bool IsSwimming => _swimmingManager.IsSwimming;
+        public MovementSettings GroundMovementSettingsOverride { get; set; }
+        public InAirMovementSettings InAirSettingsOverride { get; set; }
+        public JumpSettings JumpSettingsOverride { get; set; }
         public CrouchSlideSettings StanceSettings { get; set; }
         public DashSettings DashSettings { get; set; }
 
@@ -48,9 +51,9 @@ namespace Player.Scripts.Managers
         {
             try
             {
-                await _groundMovementManager.Initialize(cancellationToken);
-                await _playerInAirMovementManager.Initialize(cancellationToken);
-                await _jumpManager.InitializeJumpSett(cancellationToken);
+                await _groundMovementManager.Initialize(cancellationToken, GroundMovementSettingsOverride);
+                await _playerInAirMovementManager.Initialize(cancellationToken, InAirSettingsOverride);
+                await _jumpManager.InitializeJumpSett(cancellationToken, JumpSettingsOverride);
 
                 _jumpManager.Motor = Motor;
                 _crouchSlideManager.Initialize(Motor, StanceSettings);
