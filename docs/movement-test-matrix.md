@@ -29,6 +29,17 @@ This document defines repeatable manual checks for the existing PlayerBrainContr
 - [ ] Repeat at different frame rates and with keyboard and gamepad.
 - [ ] Verify grounded/airborne state transitions and inspect vertical speed in the overlay.
 
+## Crouch and slide
+
+- [ ] Hold crouch while stationary; verify the capsule becomes shorter without moving its feet.
+- [ ] Hold crouch while walking; verify the configured crouch speed multiplier.
+- [ ] Hold run until above the slide-start speed, then press crouch; verify slide state and momentum.
+- [ ] Steer during a slide and confirm steering remains on the ground plane.
+- [ ] Verify slide friction and maximum duration end the slide predictably.
+- [ ] Release crouch under a low ceiling; the character must remain crouched rather than clipping through the ceiling.
+- [ ] Move out from under the obstruction; verify the character stands automatically when the capsule fits.
+- [ ] Repeat crouch and slide with keyboard and gamepad.
+
 ## Air movement
 
 - [ ] Steer in each direction while airborne.
@@ -44,13 +55,25 @@ This document defines repeatable manual checks for the existing PlayerBrainContr
 - [ ] Step off the platform and confirm the character's inherited motion is understandable and repeatable.
 - [ ] Repeat with FPS and TPS cameras.
 
-## Camera and input lifecycle
+## Camera motion and input lifecycle
+
+- [ ] Verify TPS camera position and rotation smoothing after switching from FPS.
+- [ ] Verify first-person head-bob only runs while grounded and moving, and smoothly returns to neutral when stopping or jumping.
+- [ ] Disable head-bob in settings and confirm the camera offset returns to zero.
+- [ ] Confirm camera switching does not accumulate positional offset.
 
 - [ ] Switch FPS/TPS repeatedly while moving and while stationary.
 - [ ] Test zoom and dynamic FOV together; check for cumulative FOV drift.
 - [ ] Disconnect and reconnect a gamepad while the controller is enabled.
 - [ ] Disable and re-enable the controller; verify input does not remain stuck.
 - [ ] Destroy the player during or after asynchronous initialization and check for errors or leaked Addressables handles.
+
+## Tooling checks
+
+- [ ] Generate the test scene using Tools → Character Controller → Generate Movement Test Scene.
+- [ ] Open the EditMode Test Runner and run the Player.Movement.Tests suite.
+- [ ] Compare two settings assets with Tools → Character Controller → Compare Movement Profiles.
+- [ ] Add MovementPerformanceMonitor beside MovementDebugOverlay and note which counters are supported on the target platform.
 
 ## Performance and observations
 
