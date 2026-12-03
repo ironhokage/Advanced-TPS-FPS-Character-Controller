@@ -10,6 +10,7 @@ using Player.Interfaces.Movement.Context;
 using Player.Managers.Interfaces;
 using Player.Scripts.Camera.Core;
 using Player.Scripts.Camera.Effects;
+using Player.Scripts.Managers;
 using Unity.Cinemachine;
 using UnityEngine;
 
