@@ -257,6 +257,7 @@ namespace Player.Scripts.Managers
         public StateMachine PlayerState => _kccMovementCharacterController.PlayerStateMachine;
         public bool IsCrouching => _movementDependency.IsCrouching;
         public bool IsSliding => _movementDependency.IsSliding;
+        public float LastLandingSpeed => _kccMovementCharacterController.LastLandingSpeed;
         public float ClampedDeltaTime => Mathf.Clamp(Time.deltaTime, 0f, 0.033f);
         #endregion
     }
