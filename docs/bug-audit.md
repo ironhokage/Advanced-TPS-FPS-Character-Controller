@@ -35,12 +35,14 @@ This audit is based on repository source inspection. The Unity Editor and a runn
 These are not claimed as fixed:
 
 - **Addressables handle lifetime:** movement and camera settings loaders now retain their Addressables handles, release them on failed or cancelled initialization, and release successful loads during controller teardown. Expected cancellation is handled separately from load failures so normal teardown does not produce false error logs. Cancellation stops the await; it does not guarantee that the underlying Addressables operation itself is cancelled. Interrupted loads and scene teardown still require Unity Editor verification.
-- **Coyote time:** coyote settings assets exist, but the current jump manager primarily implements jump buffering. Verify whether coyote time is actually wired before relying on it.
+- **Coyote time:** configurable coyote time is now wired into PlayerJumpManager alongside jump buffering. Its timing boundaries still require Play Mode verification.
 - **Dash:** the Input Actions asset has a Dash action and the input manager emits dash events, but dash is not yet connected to the primary movement state graph.
-- **Crouch:** crouch events exist in the input manager, but the current Player action map does not define a Crouch action.
+- **Moving platforms:** the KCC motor supports PhysicsMover. A test-scene builder creates a moving platform using that supported integration; actual character attachment, rotation and inherited-momentum behavior still require Play Mode verification.
+- **Automated tests:** EditMode NUnit tests cover pure crouch/slide math. They do not yet exercise the live KCC motor, state machine, input lifecycle or camera in Play Mode.
+- **Crouch / slide:** the Player action map now defines keyboard/gamepad crouch input. Crouch capsule resizing, safe stand-up overlap checks, slide friction/steering and state-machine states are implemented; low-ceiling and slope behavior still require Play Mode verification.
 - **Gravity manager:** active gravity and air drag are now configurable through InAirMovementSettings and applied by PlayerInAirMovementManager. PlayerGravityManager remains scaffold-level and its apex/hang-time logic is not integrated; do not treat it as an active system.
-- **Camera smoothing setting:** TpsCameraPositionSmoothing is present in CameraPositionSettings; the current camera positioning implementation does not appear to apply it.
-- **Head bob:** the stop-state spring target updates in HeadBobManager are commented out; this effect should be treated as incomplete.
+- **Camera smoothing:** TPS camera position and rotation now use the configured TpsCameraPositionSmoothing value. Verify mode switching and camera snap behavior in Play Mode.
+- **Head bob:** a new optional CameraMotionManager provides smoothed first-person positional bob based on grounded planar velocity. The older HeadBobManager spring prototype remains unused and should be removed only after confirming no external consumers.
 - **Static contexts:** the shared PlayerContext/GroundMovementContext design remains single-player. PlayerContext now enforces one active PlayerBrainController owner and refuses a second registration instead of silently replacing the first. Supporting multiple players still requires instance-scoped contexts throughout dependent systems.
 - **Jump state presentation:** jump state hooks currently mainly log enter/exit; animation integration and landing polish remain unfinished.
 - **Input device policy:** the camera handler selects mouse or joystick look. Keyboard does not produce a camera-look vector, which is expected for mouse-look games but should be documented if alternative control schemes are added.
