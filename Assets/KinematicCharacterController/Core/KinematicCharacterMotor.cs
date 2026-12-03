@@ -856,7 +856,7 @@ namespace KinematicCharacterController
                             if (GetInteractiveRigidbody(_internalProbedColliders[i]) == null)
                             {
                                 // Process overlap
-                                Transform overlappedTransform = _internalProbedColliders[i].GetComponent<Transform>();
+                                Transform overlappedTransform = _internalProbedColliders[i].transform;
                                 if (Physics.ComputePenetration(
                                         Capsule,
                                         _transientPosition,
@@ -1091,7 +1091,7 @@ namespace KinematicCharacterController
                             for (int i = 0; i < nbOverlaps; i++)
                             {
                                 // Process overlap
-                                Transform overlappedTransform = _internalProbedColliders[i].GetComponent<Transform>();
+                                Transform overlappedTransform = _internalProbedColliders[i].transform;
                                 if (Physics.ComputePenetration(
                                         Capsule,
                                         _transientPosition,
@@ -1654,7 +1654,7 @@ namespace KinematicCharacterController
 
             if (_rigidbodyProjectionHitCount < _internalRigidbodyProjectionHits.Length)
             {
-                if (!hitRigidbody.GetComponent<KinematicCharacterMotor>())
+                if (!hitRigidbody.TryGetComponent<KinematicCharacterMotor>(out _))
                 {
                     RigidbodyProjectionHit rph = new RigidbodyProjectionHit();
                     rph.Rigidbody = hitRigidbody;
@@ -1866,7 +1866,7 @@ namespace KinematicCharacterController
                         float characterMass = SimulatedCharacterMass;
                         Vector3 characterVelocity = bodyHit.HitVelocity;
 
-                        KinematicCharacterMotor hitCharacterMotor = bodyHit.Rigidbody.GetComponent<KinematicCharacterMotor>();
+                        bodyHit.Rigidbody.TryGetComponent(out KinematicCharacterMotor hitCharacterMotor);
                         bool hitBodyIsCharacter = hitCharacterMotor != null;
                         bool hitBodyIsDynamic = !bodyHit.Rigidbody.isKinematic;
                         float hitBodyMass = bodyHit.Rigidbody.mass;
@@ -1880,7 +1880,7 @@ namespace KinematicCharacterController
                         }
                         else if (!hitBodyIsDynamic)
                         {
-                            PhysicsMover physicsMover = bodyHit.Rigidbody.GetComponent<PhysicsMover>();
+                            bodyHit.Rigidbody.TryGetComponent(out PhysicsMover physicsMover);
                             if(physicsMover)
                             {
                                 hitBodyVelocity = physicsMover.Velocity;
@@ -2320,7 +2320,7 @@ namespace KinematicCharacterController
                 angularVelocity = interactiveRigidbody.angularVelocity;
                 if(interactiveRigidbody.isKinematic)
                 {
-                    PhysicsMover physicsMover = interactiveRigidbody.GetComponent<PhysicsMover>();
+                    interactiveRigidbody.TryGetComponent(out PhysicsMover physicsMover);
                     if (physicsMover)
                     {
                         linearVelocity = physicsMover.Velocity;
@@ -2354,7 +2354,7 @@ namespace KinematicCharacterController
             Rigidbody colliderAttachedRigidbody = onCollider.attachedRigidbody;
             if (colliderAttachedRigidbody)
             {
-                if (colliderAttachedRigidbody.gameObject.GetComponent<PhysicsMover>())
+                if (colliderAttachedRigidbody.TryGetComponent<PhysicsMover>(out _))
                 {
                     return colliderAttachedRigidbody;
                 }
