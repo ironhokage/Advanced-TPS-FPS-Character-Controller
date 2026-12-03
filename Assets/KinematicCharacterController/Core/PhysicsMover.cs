@@ -186,7 +186,11 @@ namespace KinematicCharacterController
             Transform.position = position;
             Rigidbody.position = position;
             InitialSimulationPosition = position;
+            InitialTickPosition = position;
+            LatestInterpolationPosition = position;
+            PositionDeltaFromInterpolation = Vector3.zero;
             TransientPosition = position;
+            Velocity = Vector3.zero;
         }
 
         /// <summary>
@@ -197,7 +201,11 @@ namespace KinematicCharacterController
             Transform.rotation = rotation;
             Rigidbody.rotation = rotation;
             InitialSimulationRotation = rotation;
+            InitialTickRotation = rotation;
+            LatestInterpolationRotation = rotation;
+            RotationDeltaFromInterpolation = Quaternion.identity;
             TransientRotation = rotation;
+            AngularVelocity = Vector3.zero;
         }
 
         /// <summary>
@@ -210,8 +218,16 @@ namespace KinematicCharacterController
             Rigidbody.rotation = rotation;
             InitialSimulationPosition = position;
             InitialSimulationRotation = rotation;
+            InitialTickPosition = position;
+            InitialTickRotation = rotation;
+            LatestInterpolationPosition = position;
+            LatestInterpolationRotation = rotation;
+            PositionDeltaFromInterpolation = Vector3.zero;
+            RotationDeltaFromInterpolation = Quaternion.identity;
             TransientPosition = position;
             TransientRotation = rotation;
+            Velocity = Vector3.zero;
+            AngularVelocity = Vector3.zero;
         }
 
         /// <summary>
@@ -244,38 +260,42 @@ namespace KinematicCharacterController
         /// </summary>
         public void VelocityUpdate(float deltaTime)
         {
+            if (deltaTime <= 0f || MoverController == null)
+            {
+                Velocity = Vector3.zero;
+                AngularVelocity = Vector3.zero;
+                return;
+            }
+
             InitialSimulationPosition = TransientPosition;
             InitialSimulationRotation = TransientRotation;
 
             MoverController.UpdateMovement(out _internalTransientPosition, out _internalTransientRotation, deltaTime);
 
-            if (deltaTime > 0f)
+            Velocity = (TransientPosition - InitialSimulationPosition) / deltaTime;
+
+            Quaternion rotationFromCurrentToGoal = TransientRotation * Quaternion.Inverse(InitialSimulationRotation);
+
+            // Use the shortest quaternion arc. Euler angles wrap at 360 degrees,
+            // which can turn a small negative rotation into an almost-360-degree
+            // positive rotation and produce an enormous angular velocity.
+            if (rotationFromCurrentToGoal.w < 0f)
             {
-                Velocity = (TransientPosition - InitialSimulationPosition) / deltaTime;
-                                
-                Quaternion rotationFromCurrentToGoal = TransientRotation * Quaternion.Inverse(InitialSimulationRotation);
+                rotationFromCurrentToGoal = new Quaternion(
+                    -rotationFromCurrentToGoal.x,
+                    -rotationFromCurrentToGoal.y,
+                    -rotationFromCurrentToGoal.z,
+                    -rotationFromCurrentToGoal.w);
+            }
 
-                // Use the shortest quaternion arc. Euler angles wrap at 360 degrees,
-                // which can turn a small negative rotation into an almost-360-degree
-                // positive rotation and produce an enormous angular velocity.
-                if (rotationFromCurrentToGoal.w < 0f)
-                {
-                    rotationFromCurrentToGoal = new Quaternion(
-                        -rotationFromCurrentToGoal.x,
-                        -rotationFromCurrentToGoal.y,
-                        -rotationFromCurrentToGoal.z,
-                        -rotationFromCurrentToGoal.w);
-                }
-
-                rotationFromCurrentToGoal.ToAngleAxis(out float angleInDegrees, out Vector3 rotationAxis);
-                if (angleInDegrees > 0.0001f && rotationAxis.sqrMagnitude > 0.000001f)
-                {
-                    AngularVelocity = rotationAxis.normalized * (angleInDegrees * Mathf.Deg2Rad / deltaTime);
-                }
-                else
-                {
-                    AngularVelocity = Vector3.zero;
-                }
+            rotationFromCurrentToGoal.ToAngleAxis(out float angleInDegrees, out Vector3 rotationAxis);
+            if (angleInDegrees > 0.0001f && rotationAxis.sqrMagnitude > 0.000001f)
+            {
+                AngularVelocity = rotationAxis.normalized * (angleInDegrees * Mathf.Deg2Rad / deltaTime);
+            }
+            else
+            {
+                AngularVelocity = Vector3.zero;
             }
         }
     }
