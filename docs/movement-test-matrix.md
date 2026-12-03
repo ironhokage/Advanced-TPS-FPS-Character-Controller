@@ -27,7 +27,15 @@ This document defines repeatable manual checks for the existing PlayerBrainContr
 - [ ] Walk off a ledge and press jump after the coyote-time window; it should not trigger a mid-air jump.
 - [ ] Land while holding movement input and while releasing movement input.
 - [ ] Repeat at different frame rates and with keyboard and gamepad.
-- [ ] Verify grounded/airborne state transitions and inspect vertical speed in the overlay.
+- [ ] Verify grounded/airborne state transitions and inspect vertical speed and last landing impact in the overlay.
+
+## Dash and swimming
+
+- [ ] Trigger dash while grounded and while airborne; verify direction, duration, vertical-velocity policy and cooldown.
+- [ ] Verify dash does not start while inside a swimming volume.
+- [ ] Enter a SwimmingVolume with the capsule center; verify horizontal swim movement and buoyancy.
+- [ ] Use jump and crouch inputs as upward/downward swim strokes.
+- [ ] Exit the water volume and verify normal ground/air movement resumes without retained water velocity.
 
 ## Crouch and slide
 
