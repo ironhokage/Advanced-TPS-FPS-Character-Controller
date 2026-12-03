@@ -26,6 +26,7 @@ namespace Player.Input
 
         private InputActionMap _playerMap;
         private InputDevice _lastInputDevice;
+        private InputRebindingService _rebindingService;
         private readonly List<ActionBinding> _registeredBindings = new();
 
         private sealed class ActionBinding
@@ -80,6 +81,8 @@ namespace Player.Input
                 return;
             }
 
+            _rebindingService = new InputRebindingService(playerInputActions.actions);
+            _rebindingService.LoadOverrides();
             RegisterPlayerInputActions();
         }
 
@@ -277,6 +280,7 @@ namespace Player.Input
 
         private void OnDisable()
         {
+            _rebindingService?.CancelRebinding();
             _playerMap?.Disable();
             InputSystem.onDeviceChange -= OnDeviceChange;
 
@@ -287,8 +291,19 @@ namespace Player.Input
                 CurrentInputType = TypeOfInput.None;
         }
 
+        public void StartRebinding(string actionName, int bindingIndex)
+        {
+            _rebindingService?.StartRebinding(actionName, bindingIndex);
+        }
+
+        public void ResetBindingOverrides()
+        {
+            _rebindingService?.ResetOverrides();
+        }
+
         private void OnDestroy()
         {
+            _rebindingService?.CancelRebinding();
             UnregisterPlayerInputActions();
             if (Instance == this)
             {
