@@ -18,8 +18,13 @@ namespace Player.PlayerSettings.Jump
         [Tooltip("Cooldown time between jumps.")]
         [field: SerializeField] public float JumpCooldown { get; private set; } = 0.085f;
 
-        [Tooltip("How early a kccMovement can press jump before hitting the ground and still have it trigger.")]
+        [Tooltip("How early a player can press jump before landing and still trigger it.")]
+        [Min(0f)]
         [field: SerializeField] public float JumpBufferTime { get; private set; } = 0.2f;
+
+        [Tooltip("How long after leaving stable ground a player can still jump.")]
+        [Min(0f)]
+        [field: SerializeField] public float CoyoteTime { get; private set; } = 0.15f;
 
         [Header("Air Control")]
         [Tooltip("Reduces/increases horizontal movement control while airborne.")]
@@ -34,8 +39,7 @@ namespace Player.PlayerSettings.Jump
         [Tooltip("Initial velocity applied when the jump is triggered.")]
         [field: SerializeField] public float JumpUpSpeed { get; private set; } = 10f;
 
-        [Tooltip("Can the kccMovement jump while in a sliding state?")]
+        [Tooltip("Can the player jump while in a sliding state.")]
         [field: SerializeField] public bool AllowJumpingWhenSliding { get; private set; }
-        
     }
 }
