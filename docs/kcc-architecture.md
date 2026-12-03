@@ -50,7 +50,7 @@ Assign the controller before the first simulation tick. Keep callback work deter
 
 ## Scaling and profiling
 
-The system preallocates the motor and mover registries using `KCCSettings.MotorsListInitialCapacity` and `MoversListInitialCapacity` (both default to 100). During simulation it copies the active registries into reusable arrays. Those arrays grow only when the number of registered components exceeds their current capacity, and their references are cleared after each tick.
+The system preallocates the motor and mover registries and reusable simulation snapshot arrays using `KCCSettings.MotorsListInitialCapacity` and `MoversListInitialCapacity` (both default to 100). During simulation it copies the active registries into those reusable arrays. Those arrays grow only when the number of registered components exceeds their current capacity, and their references are cleared after each tick.
 
 The snapshot has two purposes: it avoids per-tick `ToArray()` allocations, and it prevents callbacks that enable/disable characters or movers from changing the collection currently being iterated. A component disabled during a callback is skipped in later phases; newly enabled components begin simulation on the next tick.
 
