@@ -23,6 +23,7 @@ namespace Player.Scripts.Camera.Effects
         private float _accelerationFovVelocity;
         private float _fovVelocity;
         private float _previousCharacterDirection;
+        private readonly MovementStateSM _moveState = new();
 
         private static IState ActiveState => PlayerContext.State?.PlayerState?.CurrentState?.State;
         private static PlayerGroundMovementHelper.SlopeData PlayerSlopeData =>
@@ -96,7 +97,7 @@ namespace Player.Scripts.Camera.Effects
                     ? settings.MaxSlopeFOVOffset * Mathf.Clamp01(slopeCurve.Evaluate(slopeWeight))
                     : settings.MaxSlopeFOVOffset * slopeWeight;
 
-                var movementState = new MovementStateSM().UpdateMoveState();
+                var movementState = _moveState.UpdateMoveState();
                 var forwardDirection = ForwardDirection;
                 _previousCharacterDirection = Mathf.Lerp(
                     _previousCharacterDirection,
