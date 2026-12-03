@@ -38,6 +38,8 @@ namespace Player.Managers.Movement
         private float _maxAirMoveSpeed;
         #endregion
 
+        public UniTask<InAirMovementSettings> Initialize() => Initialize(CancellationToken.None, null);
+
         public async UniTask<InAirMovementSettings> Initialize(
             CancellationToken cancellationToken = default,
             InAirMovementSettings settingsOverride = null)
