@@ -16,11 +16,11 @@ The `Player.Movement.Tests` assembly contains NUnit tests for the pure movement 
 
 ## Movement profiles and comparison
 
-Create reusable assets through **Create → Character Controller → Movement Profile** to bundle walk/run, crouch/slide, dash and camera-motion tuning. Assign the profile on PlayerBrainController; individual settings remain as fallbacks. Use **Tools → Character Controller → Compare Movement Profiles** to inspect two ScriptableObject settings assets side by side. The candidate column is editable; changes apply to the candidate asset and should be saved deliberately.
+Create reusable assets through **Create → Character Controller → Movement Profile** to bundle ground and air movement, jump, walk/run, crouch/slide, dash and camera-motion tuning. Assign the profile on PlayerBrainController; individual settings remain as fallbacks. Use **Tools → Character Controller → Compare Movement Profiles** to inspect two ScriptableObject settings assets side by side. The candidate column is editable; changes apply to the candidate asset and should be saved deliberately.
 
 ## Dash, swimming and controls
 
-- Dash uses the existing Dash input action (Space / gamepad binding) and the serialized DashSettings in the PlayerBrainController or MovementProfile.
+- Dash uses the existing Dash input action (Space / gamepad X or Square) and the serialized DashSettings in the PlayerBrainController or MovementProfile.
 - Crouch uses Left Ctrl / gamepad buttonEast. If sprinting above the slide threshold, crouch starts a momentum slide.
 - Swimming volumes use a trigger collider with SwimmingVolume. Place the volume transform at the water surface, or configure SurfaceOffset. Jump strokes move upward and crouch strokes move downward while inside water.
 - Call UniversalInputManager.StartRebinding(actionName, bindingIndex) from a settings UI to begin an interactive rebind. Overrides are saved to PlayerPrefs; ResetBindingOverrides restores defaults.
