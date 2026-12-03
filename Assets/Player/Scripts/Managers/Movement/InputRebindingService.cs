@@ -1,0 +1,109 @@
+using System;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Player.Input
+{
+    /// <summary>Interactive Input System rebinding with PlayerPrefs-backed override persistence.</summary>
+    public sealed class InputRebindingService
+    {
+        private const string OverridesKey = "AdvancedTPSFPSController.InputBindingOverrides";
+        private readonly InputActionAsset _actions;
+        private InputActionRebindingExtensions.RebindingOperation _activeOperation;
+
+        public event Action<string> OnBindingRebound;
+
+        public InputRebindingService(InputActionAsset actions)
+        {
+            _actions = actions;
+        }
+
+        public void LoadOverrides()
+        {
+            if (_actions == null)
+                return;
+
+            var json = PlayerPrefs.GetString(OverridesKey, string.Empty);
+            if (string.IsNullOrEmpty(json))
+                return;
+
+            try
+            {
+                _actions.LoadBindingOverridesFromJson(json);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning($"Could not load saved input overrides: {exception.Message}");
+            }
+        }
+
+        public void StartRebinding(string actionName, int bindingIndex)
+        {
+            if (_actions == null)
+            {
+                Debug.LogError("Cannot rebind input: InputActionAsset is missing.");
+                return;
+            }
+
+            var action = _actions.FindAction(actionName, false);
+            if (action == null)
+            {
+                Debug.LogError($"Cannot rebind input: action '{actionName}' was not found.");
+                return;
+            }
+
+            if (bindingIndex < 0 || bindingIndex >= action.bindings.Count)
+            {
+                Debug.LogError($"Cannot rebind input: binding index {bindingIndex} is invalid for '{actionName}'.");
+                return;
+            }
+
+            CancelRebinding();
+            action.Disable();
+
+            _activeOperation = action.PerformInteractiveRebinding(bindingIndex)
+                .OnComplete(operation =>
+                {
+                    operation.Dispose();
+                    _activeOperation = null;
+                    action.Enable();
+                    SaveOverrides();
+                    OnBindingRebound?.Invoke(actionName);
+                })
+                .OnCancel(operation =>
+                {
+                    operation.Dispose();
+                    _activeOperation = null;
+                    action.Enable();
+                });
+
+            _activeOperation.Start();
+        }
+
+        public void ResetOverrides()
+        {
+            CancelRebinding();
+            _actions?.RemoveAllBindingOverrides();
+            SaveOverrides();
+        }
+
+        public void CancelRebinding()
+        {
+            if (_activeOperation == null)
+                return;
+
+            _activeOperation.Cancel();
+            _activeOperation.Dispose();
+            _activeOperation = null;
+        }
+
+        private void SaveOverrides()
+        {
+            if (_actions == null)
+                return;
+
+            PlayerPrefs.SetString(OverridesKey, _actions.SaveBindingOverridesAsJson());
+            PlayerPrefs.Save();
+        }
+    }
+}
