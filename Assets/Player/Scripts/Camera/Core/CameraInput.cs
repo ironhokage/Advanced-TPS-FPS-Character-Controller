@@ -81,10 +81,11 @@ namespace Player.Camera.Core
 
             PlayerControllerPreferences.Load();
             var preferences = PlayerControllerPreferences.Current;
-            FinalInput *= preferences.CameraSensitivityMultiplier;
+            var finalInput = FinalInput * preferences.CameraSensitivityMultiplier;
             if (preferences.InvertCameraY)
-                FinalInput.y = -FinalInput.y;
+                finalInput.y = -finalInput.y;
 
+            FinalInput = finalInput;
             return FinalInput;
         }
     }
