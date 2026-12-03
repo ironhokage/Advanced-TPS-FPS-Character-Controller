@@ -125,6 +125,7 @@ namespace KinematicCharacterController
                 _ownsSettings = true;
                 SetCharacterMotorsCapacity(Settings.MotorsListInitialCapacity);
                 SetPhysicsMoversCapacity(Settings.MoversListInitialCapacity);
+                EnsureSimulationBufferCapacity(Settings.MotorsListInitialCapacity, Settings.MoversListInitialCapacity);
             }
             if (_ownsSettings)
             {
