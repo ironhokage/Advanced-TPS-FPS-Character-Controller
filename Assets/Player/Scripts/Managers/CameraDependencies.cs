@@ -28,6 +28,7 @@ namespace Player.Managers
         private CinemachineCamera _activeCamera;
         private CinemachineCamera _fpsCamera;
         private CinemachineCamera _tpsCamera;
+        private bool _isControllerEnabled = true;
 
         public bool IsCameraActive { get; set; }
         public float TargetYaw { get; set; }
@@ -244,6 +245,13 @@ namespace Player.Managers
                 CharacterMotor.transform,
                 targetYaw,
                 cameraRotationSettings.TargetPitch);
+        }
+
+        public void SetControllerEnabled(bool isEnabled)
+        {
+            _isControllerEnabled = isEnabled;
+            if (IsCameraActive)
+                SetCursorState(isEnabled);
         }
 
         private static void SetCursorState(bool locked)
