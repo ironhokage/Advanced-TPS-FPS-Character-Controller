@@ -7,6 +7,8 @@ using Player.Locomotion.Locomotion;
 using Player.Managers.Interfaces;
 using Player.Managers.Movement;
 using Player.PlayerSettings.Movement;
+using Player.PlayerSettings.Jump;
+using Player.Scripts.PlayerSettings.Movement;
 using Player.Scripts.Locomotion.Interface;
 using UnityEngine;
 
@@ -22,9 +24,21 @@ namespace Player.Scripts.Managers
         private readonly PlayerJumpManager _jumpManager = new() { IsJumpActive = false };
         private readonly PlayerGroundMovementManager _groundMovementManager = new();
         private readonly PlayerInAirMovementManager _playerInAirMovementManager = new();
+        private readonly CrouchSlideManager _crouchSlideManager = new();
+        private readonly DashManager _dashManager = new();
+        private readonly SwimmingManager _swimmingManager = new();
 
         public bool IsRunning => _runManager.IsRunning;
         public bool IsJumpActive => _jumpManager.IsJumpActive;
+        public bool IsCrouching => _crouchSlideManager.IsCrouching;
+        public bool IsSliding => _crouchSlideManager.IsSliding;
+        public bool IsDashing => _dashManager.IsDashing;
+        public bool IsSwimming => _swimmingManager.IsSwimming;
+        public MovementSettings GroundMovementSettingsOverride { get; set; }
+        public InAirMovementSettings InAirSettingsOverride { get; set; }
+        public JumpSettings JumpSettingsOverride { get; set; }
+        public CrouchSlideSettings StanceSettings { get; set; }
+        public DashSettings DashSettings { get; set; }
 
         public KinematicCharacterMotor Motor { get; set; }
         public UniversalInputManager InputManager { get; set; }
@@ -39,11 +53,14 @@ namespace Player.Scripts.Managers
         {
             try
             {
-                await _groundMovementManager.Initialize(cancellationToken);
-                await _playerInAirMovementManager.Initialize(cancellationToken);
-                await _jumpManager.InitializeJumpSett(cancellationToken);
+                await _groundMovementManager.Initialize(cancellationToken, GroundMovementSettingsOverride);
+                await _playerInAirMovementManager.Initialize(cancellationToken, InAirSettingsOverride);
+                await _jumpManager.InitializeJumpSett(cancellationToken, JumpSettingsOverride);
 
                 _jumpManager.Motor = Motor;
+                _crouchSlideManager.Initialize(Motor, StanceSettings);
+                _dashManager.Initialize(Motor, DashSettings);
+                _swimmingManager.Initialize(Motor);
                 IsActive = true;
                 _jumpManager.CanJump = Motor != null;
             }
@@ -181,12 +198,33 @@ namespace Player.Scripts.Managers
             if (!IsActive)
                 return;
 
+            if (_swimmingManager.IsSwimming)
+            {
+                _dashManager.Cancel();
+                _crouchSlideManager.CancelSlide();
+                _swimmingManager.ApplyVelocity(ref currentVelocity, _moveInputVector, deltaTime);
+                return;
+            }
+
+            if (_dashManager.ApplyVelocity(ref currentVelocity, up))
+            {
+                _jumpManager.ApplyJumpForce(ref currentVelocity);
+                return;
+            }
+
             if (isStableOnGround)
             {
-                _groundMovementManager.HandleGroundMovement(ref currentVelocity, _moveInputVector);
+                if (!_crouchSlideManager.ApplySlideVelocity(
+                        ref currentVelocity, _moveInputVector, deltaTime, up))
+                {
+                    _groundMovementManager.HandleGroundMovement(
+                        ref currentVelocity,
+                        _crouchSlideManager.ModifyMovementInput(_moveInputVector));
+                }
             }
             else
             {
+                _crouchSlideManager.CancelSlide();
                 _playerInAirMovementManager.HandleInAirMovement(
                     ref currentVelocity,
                     _moveInputVector,
@@ -201,6 +239,16 @@ namespace Player.Scripts.Managers
             if (!IsActive)
                 return;
 
+            _swimmingManager.UpdateVolume();
+            if (_swimmingManager.IsSwimming)
+            {
+                _dashManager.Cancel();
+                _crouchSlideManager.CancelSlide();
+                _crouchSlideManager.HandleCrouchReleased();
+            }
+
+            _dashManager.BeforeCharacterUpdate(deltaTime);
+            _crouchSlideManager.BeforeCharacterUpdate(deltaTime);
             _jumpManager.UpdateJumpBuffer(deltaTime);
         }
 
@@ -209,23 +257,31 @@ namespace Player.Scripts.Managers
             if (InputManager == null)
                 return;
 
-            InputManager.OnJumpTriggered += _jumpManager.HandleJumpPressed;
+            InputManager.OnJumpTriggered += OnJumpPressed;
             InputManager.OnJumpReleased += _jumpManager.HandleJumpReleased;
             InputManager.OnRunStarted += OnRunStarted;
             InputManager.OnRunStopped += _runManager.HandleRunReleased;
+            InputManager.OnCrouchTriggered += OnCrouchPressed;
+            InputManager.OnCrouchReleased += _crouchSlideManager.HandleCrouchReleased;
+            InputManager.OnDashTriggered += OnDashPressed;
         }
 
         public void DisableDependency()
         {
             if (InputManager != null)
             {
-                InputManager.OnJumpTriggered -= _jumpManager.HandleJumpPressed;
+                InputManager.OnJumpTriggered -= OnJumpPressed;
                 InputManager.OnJumpReleased -= _jumpManager.HandleJumpReleased;
                 InputManager.OnRunStarted -= OnRunStarted;
                 InputManager.OnRunStopped -= _runManager.HandleRunReleased;
+                InputManager.OnCrouchTriggered -= OnCrouchPressed;
+                InputManager.OnCrouchReleased -= _crouchSlideManager.HandleCrouchReleased;
+                InputManager.OnDashTriggered -= OnDashPressed;
             }
 
             _runManager.HandleRunReleased();
+            _crouchSlideManager.HandleCrouchReleased();
+            _dashManager.Cancel();
         }
 
         public void Reset()
@@ -236,6 +292,49 @@ namespace Player.Scripts.Managers
             _groundMovementManager.ResetContext();
             _playerInAirMovementManager.ReleaseSettings();
             _jumpManager.ReleaseSettings();
+            _crouchSlideManager.Reset();
+            _dashManager.Reset();
+            _swimmingManager.Reset();
+        }
+
+        private void OnJumpPressed()
+        {
+            if (_swimmingManager.IsSwimming)
+            {
+                _swimmingManager.RequestVerticalStroke(1f);
+                return;
+            }
+
+            _dashManager.Cancel();
+
+            if (_crouchSlideManager.IsSliding &&
+                _jumpManager.Settings != null &&
+                !_jumpManager.Settings.AllowJumpingWhenSliding)
+                return;
+
+            _jumpManager.HandleJumpPressed();
+        }
+
+        private void OnCrouchPressed()
+        {
+            if (!IsActive)
+                return;
+
+            if (_swimmingManager.IsSwimming)
+            {
+                _swimmingManager.RequestVerticalStroke(-1f);
+                return;
+            }
+
+            _crouchSlideManager.HandleCrouchPressed(_runManager.IsRunning);
+        }
+
+        private void OnDashPressed()
+        {
+            if (!IsActive || _swimmingManager.IsSwimming || Motor == null)
+                return;
+
+            _dashManager.TryStart(_moveInputVector, Motor.GroundingStatus.IsStableOnGround);
         }
 
         private void OnRunStarted()

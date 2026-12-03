@@ -6,6 +6,8 @@ using Player.Scripts.StateMachines.Base;
 using Player.Scripts.StateMachines.MovementStates;
 using Player.StateMachines.Base;
 using Player.StateMachines.MovementStates;
+using Player.StateMachines.SpecialStates;
+using Player.Testing.Math;
 using UnityEngine;
 
 namespace Player.Managers.Movement
@@ -26,6 +28,9 @@ namespace Player.Managers.Movement
         #endregion
         
         private bool _isInitialized;
+        private bool _wasStableGrounded;
+        private float _lastAirVerticalSpeed;
+        public float LastLandingSpeed { get; private set; }
         
         public void AwakeKCCMotor()
         {
@@ -62,11 +67,20 @@ namespace Player.Managers.Movement
             var runState = new RunState(this, animator: null, RunSettings, MovementHandler);
             var jumpState = new JumpState(this, animator: null);
             var inAirState = new InAirState(this, animator: null);
+            var crouchState = new CrouchState(this, animator: null);
+            var slideState = new SlideState(this, animator: null);
+            var dashState = new DashState(this, animator: null);
+            var swimmingState = new SwimmingState(this, animator: null);
 
             // Global transitions are registered first so jump and airborne
             // states take priority over ordinary ground locomotion transitions.
+            Any(swimmingState, () => MovementHandler.IsSwimming);
             Any(jumpState, () => IsStableOnGround && MovementHandler.IsJumpActive);
+            Any(dashState, () => MovementHandler.IsDashing);
             Any(inAirState, () => !IsStableOnGround);
+            Any(slideState, () => IsStableOnGround && MovementHandler.IsSliding);
+            Any(crouchState, () => IsStableOnGround &&
+                MovementHandler.IsCrouching && !MovementHandler.IsSliding);
 
             // Idle transitions.
             At(idleState, runState, () => IsStableOnGround && MovementHandler.IsRunning && HorizontalSpeed > 0.05f);
@@ -77,6 +91,29 @@ namespace Player.Managers.Movement
             At(walkState, runState, () => IsStableOnGround && MovementHandler.IsRunning);
             At(runState, idleState, () => IsStableOnGround && !MovementHandler.IsRunning && HorizontalSpeed <= 0.05f);
             At(runState, walkState, () => IsStableOnGround && !MovementHandler.IsRunning && HorizontalSpeed > 0.05f);
+
+            // Dash and swimming return to the correct locomotion state when they end.
+            At(dashState, inAirState, () => !IsStableOnGround && !MovementHandler.IsDashing);
+            At(dashState, crouchState, () => IsStableOnGround && !MovementHandler.IsDashing && MovementHandler.IsCrouching);
+            At(dashState, slideState, () => IsStableOnGround && !MovementHandler.IsDashing && MovementHandler.IsSliding);
+            At(dashState, idleState, () => IsStableOnGround && !MovementHandler.IsDashing && !MovementHandler.IsCrouching && !MovementHandler.IsSliding && HorizontalSpeed <= 0.05f);
+            At(dashState, runState, () => IsStableOnGround && !MovementHandler.IsDashing && !MovementHandler.IsCrouching && !MovementHandler.IsSliding && MovementHandler.IsRunning && HorizontalSpeed > 0.05f);
+            At(dashState, walkState, () => IsStableOnGround && !MovementHandler.IsDashing && !MovementHandler.IsCrouching && !MovementHandler.IsSliding && !MovementHandler.IsRunning && HorizontalSpeed > 0.05f);
+
+            At(swimmingState, inAirState, () => !MovementHandler.IsSwimming && !IsStableOnGround);
+            At(swimmingState, crouchState, () => !MovementHandler.IsSwimming && IsStableOnGround && MovementHandler.IsCrouching);
+            At(swimmingState, idleState, () => !MovementHandler.IsSwimming && IsStableOnGround && !MovementHandler.IsCrouching && HorizontalSpeed <= 0.05f);
+            At(swimmingState, runState, () => !MovementHandler.IsSwimming && IsStableOnGround && !MovementHandler.IsCrouching && MovementHandler.IsRunning && HorizontalSpeed > 0.05f);
+            At(swimmingState, walkState, () => !MovementHandler.IsSwimming && IsStableOnGround && !MovementHandler.IsCrouching && !MovementHandler.IsRunning && HorizontalSpeed > 0.05f);
+
+            // Stance transitions restore the appropriate locomotion state.
+            At(crouchState, idleState, () => IsStableOnGround && !MovementHandler.IsCrouching && HorizontalSpeed <= 0.05f);
+            At(crouchState, runState, () => IsStableOnGround && !MovementHandler.IsCrouching && MovementHandler.IsRunning && HorizontalSpeed > 0.05f);
+            At(crouchState, walkState, () => IsStableOnGround && !MovementHandler.IsCrouching && !MovementHandler.IsRunning && HorizontalSpeed > 0.05f);
+            At(slideState, crouchState, () => IsStableOnGround && !MovementHandler.IsSliding && MovementHandler.IsCrouching);
+            At(slideState, idleState, () => IsStableOnGround && !MovementHandler.IsSliding && !MovementHandler.IsCrouching && HorizontalSpeed <= 0.05f);
+            At(slideState, runState, () => IsStableOnGround && !MovementHandler.IsSliding && !MovementHandler.IsCrouching && MovementHandler.IsRunning && HorizontalSpeed > 0.05f);
+            At(slideState, walkState, () => IsStableOnGround && !MovementHandler.IsSliding && !MovementHandler.IsCrouching && !MovementHandler.IsRunning && HorizontalSpeed > 0.05f);
 
             // Landing transitions restore the appropriate ground locomotion state.
             At(jumpState, idleState, () => IsStableOnGround && !MovementHandler.IsJumpActive && HorizontalSpeed <= 0.05f);
@@ -113,7 +150,17 @@ namespace Player.Managers.Movement
             Motor.GroundingStatus.IsStableOnGround, deltaTime, Motor.CharacterUp);
         public void BeforeCharacterUpdate(float deltaTime) => MovementHandler?.BeforeCharacterUpdate(deltaTime); 
         public void AfterCharacterUpdate(float deltaTime) { }
-        public void PostGroundingUpdate(float deltaTime) { }
+        public void PostGroundingUpdate(float deltaTime)
+        {
+            if (Motor == null)
+                return;
+
+            var isStableGrounded = Motor.GroundingStatus.IsStableOnGround;
+            if (isStableGrounded && !_wasStableGrounded)
+                LastLandingSpeed = MovementMath.CalculateLandingImpactSpeed(_lastAirVerticalSpeed);
+
+            _wasStableGrounded = isStableGrounded;
+        }
         public bool IsColliderValidForCollisions(Collider coll) => true;
         public void OnGroundHit(Collider hitCollider, Vector3 hitNormal, Vector3 hitPoint, ref HitStabilityReport hitStabilityReport) { }
         public void OnMovementHit(Collider hitCollider, Vector3 hitNormal, Vector3 hitPoint, ref HitStabilityReport hitStabilityReport) { }

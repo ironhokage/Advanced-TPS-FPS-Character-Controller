@@ -4,13 +4,14 @@ using Cysharp.Threading.Tasks;
 using KinematicCharacterController;
 using Player.Managers.Interfaces;
 using Player.PlayerSettings.Jump;
+using Player.Testing.Math;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
 
 namespace Player.Locomotion.Locomotion
 {
     /// <summary>
-    /// Handles jump input, buffered takeoff and vertical velocity application.
+    /// Handles jump input, buffered takeoff, coyote time and vertical velocity application.
     /// </summary>
     public class PlayerJumpManager : IJump
     {
@@ -22,11 +23,23 @@ namespace Player.Locomotion.Locomotion
         public bool IsJumpActive;
         private float _velocityTakeoff;
         private float _jumpBufferCounter;
+        private float _coyoteTimeCounter;
 
         public bool CanJump;
 
-        public async UniTask<JumpSettings> InitializeJumpSett(CancellationToken cancellationToken = default)
+        public async UniTask<JumpSettings> InitializeJumpSett(
+            CancellationToken cancellationToken = default,
+            JumpSettings settingsOverride = null)
         {
+            if (settingsOverride != null)
+            {
+                Settings = settingsOverride;
+                IsJumpActive = false;
+                _jumpBufferCounter = 0f;
+                _coyoteTimeCounter = 0f;
+                return Settings;
+            }
+
             try
             {
                 _settingsHandle = Addressables.LoadAssetAsync<JumpSettings>("JumpSettings");
@@ -38,6 +51,7 @@ namespace Player.Locomotion.Locomotion
 
                 IsJumpActive = false;
                 _jumpBufferCounter = 0f;
+                _coyoteTimeCounter = 0f;
                 return Settings;
             }
             catch (OperationCanceledException)
@@ -59,6 +73,7 @@ namespace Player.Locomotion.Locomotion
             CanJump = false;
             IsJumpActive = false;
             _jumpBufferCounter = 0f;
+            _coyoteTimeCounter = 0f;
 
             if (!_hasSettingsHandle)
                 return;
@@ -80,10 +95,9 @@ namespace Player.Locomotion.Locomotion
                 return;
             }
 
-            if (Motor.GroundingStatus.IsStableOnGround)
+            if (Motor.GroundingStatus.IsStableOnGround || MovementMath.IsWithinCoyoteWindow(_coyoteTimeCounter))
             {
-                IsJumpActive = true;
-                _velocityTakeoff = CalculateTakeoffSpeed();
+                BeginJump();
             }
             else
             {
@@ -93,8 +107,7 @@ namespace Player.Locomotion.Locomotion
 
         public void HandleJumpReleased()
         {
-            // The current controller uses a fixed-height jump. This hook is kept
-            // for a future variable-height jump implementation.
+            // Variable-height jumping remains a separate movement experiment.
         }
 
         public void ApplyJumpForce(ref Vector3 currentVelocity)
@@ -111,6 +124,7 @@ namespace Player.Locomotion.Locomotion
 
             IsJumpActive = false;
             _jumpBufferCounter = 0f;
+            _coyoteTimeCounter = 0f;
         }
 
         public void UpdateJumpBuffer(float delta)
@@ -118,13 +132,28 @@ namespace Player.Locomotion.Locomotion
             if (Motor == null || Settings == null)
                 return;
 
-            _jumpBufferCounter = Mathf.Max(0f, _jumpBufferCounter - Mathf.Max(0f, delta));
+            var elapsed = Mathf.Max(0f, delta);
+            var isStableOnGround = Motor.GroundingStatus.IsStableOnGround;
 
-            if (_jumpBufferCounter > 0f && Motor.GroundingStatus.IsStableOnGround)
-            {
-                IsJumpActive = true;
-                _velocityTakeoff = CalculateTakeoffSpeed();
-            }
+            // Refresh the grace period while grounded, but do not refresh it on
+            // the same simulation step in which a jump has already been queued.
+            if (isStableOnGround && !IsJumpActive)
+                _coyoteTimeCounter = Mathf.Max(0f, Settings.CoyoteTime);
+            else if (!isStableOnGround)
+                _coyoteTimeCounter = MovementMath.AdvanceTimer(_coyoteTimeCounter, elapsed);
+
+            _jumpBufferCounter = MovementMath.AdvanceTimer(_jumpBufferCounter, elapsed);
+
+            if (MovementMath.ShouldConsumeJumpBuffer(_jumpBufferCounter, isStableOnGround))
+                BeginJump();
+        }
+
+        private void BeginJump()
+        {
+            IsJumpActive = true;
+            _velocityTakeoff = CalculateTakeoffSpeed();
+            _jumpBufferCounter = 0f;
+            _coyoteTimeCounter = 0f;
         }
 
         private float CalculateTakeoffSpeed()

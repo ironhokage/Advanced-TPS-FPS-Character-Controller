@@ -26,6 +26,7 @@ namespace Player.Input
 
         private InputActionMap _playerMap;
         private InputDevice _lastInputDevice;
+        private InputRebindingService _rebindingService;
         private readonly List<ActionBinding> _registeredBindings = new();
 
         private sealed class ActionBinding
@@ -45,6 +46,7 @@ namespace Player.Input
         public event Action OnDashReleased;
         public event Action OnCamSwitchTriggered;
         public event Action OnCamSwitchReleased;
+        public event Action<string> OnBindingRebound;
 
         public Vector2 MoveInput { get; private set; }
         public Vector2 CameraLookInput { get; private set; }
@@ -80,6 +82,9 @@ namespace Player.Input
                 return;
             }
 
+            _rebindingService = new InputRebindingService(playerInputActions.actions);
+            _rebindingService.OnBindingRebound += actionName => OnBindingRebound?.Invoke(actionName);
+            _rebindingService.LoadOverrides();
             RegisterPlayerInputActions();
         }
 
@@ -153,6 +158,21 @@ namespace Player.Input
                     OnRunStopped?.Invoke();
                     DetectInputDevice(context);
                     LogInput("[Input] Run: Stopped");
+                });
+
+            BindAction(
+                "Crouch",
+                context =>
+                {
+                    OnCrouchTriggered?.Invoke();
+                    DetectInputDevice(context);
+                    LogInput("[Input] Crouch: Started");
+                },
+                context =>
+                {
+                    OnCrouchReleased?.Invoke();
+                    DetectInputDevice(context);
+                    LogInput("[Input] Crouch: Released");
                 });
 
             BindAction(
@@ -262,6 +282,7 @@ namespace Player.Input
 
         private void OnDisable()
         {
+            _rebindingService?.CancelRebinding();
             _playerMap?.Disable();
             InputSystem.onDeviceChange -= OnDeviceChange;
 
@@ -272,8 +293,24 @@ namespace Player.Input
                 CurrentInputType = TypeOfInput.None;
         }
 
+        public void StartRebinding(string actionName, int bindingIndex)
+        {
+            _rebindingService?.StartRebinding(actionName, bindingIndex);
+        }
+
+        public string GetBindingDisplayString(string actionName, int bindingIndex)
+        {
+            return _rebindingService?.GetBindingDisplayString(actionName, bindingIndex) ?? string.Empty;
+        }
+
+        public void ResetBindingOverrides()
+        {
+            _rebindingService?.ResetOverrides();
+        }
+
         private void OnDestroy()
         {
+            _rebindingService?.CancelRebinding();
             UnregisterPlayerInputActions();
             if (Instance == this)
             {

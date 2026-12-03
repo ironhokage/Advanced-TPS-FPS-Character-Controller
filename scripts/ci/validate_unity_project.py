@@ -120,7 +120,7 @@ def validate_input_actions() -> None:
         for action in player_map.get("actions", [])
         if isinstance(action, dict)
     }
-    required_actions = {"Move", "CameraLook", "Jump", "Run", "Zoom", "Dash", "CamSwitch"}
+    required_actions = {"Move", "CameraLook", "Jump", "Run", "Crouch", "Zoom", "Dash", "CamSwitch"}
     missing = sorted(required_actions - actual_actions)
     check(
         not missing,
