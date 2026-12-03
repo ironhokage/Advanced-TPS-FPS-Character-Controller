@@ -34,6 +34,7 @@ namespace Player.Scripts.Managers
         [Header("Movement Settings")]
         [SerializeField] private WalkSettings walkSettings;
         [SerializeField] private RunSettings runSettings;
+        [SerializeField] private CrouchSlideSettings crouchSlideSettings = new();
 
         private readonly KCCMovementCharacterController _kccMovementCharacterController = new();
         private readonly MovementDependencies _movementDependency = new();
@@ -137,6 +138,7 @@ namespace Player.Scripts.Managers
 
             _movementDependency.Motor = kccMotor;
             _movementDependency.InputManager = inputManager;
+            _movementDependency.StanceSettings = crouchSlideSettings;
             _cameraDependency.CharacterMotor = kccMotor;
 
             return true;
@@ -250,6 +252,8 @@ namespace Player.Scripts.Managers
         #region Misc
         public KinematicCharacterMotor Motor => kccMotor;
         public StateMachine PlayerState => _kccMovementCharacterController.PlayerStateMachine;
+        public bool IsCrouching => _movementDependency.IsCrouching;
+        public bool IsSliding => _movementDependency.IsSliding;
         public float ClampedDeltaTime => Mathf.Clamp(Time.deltaTime, 0f, 0.033f);
         #endregion
     }
