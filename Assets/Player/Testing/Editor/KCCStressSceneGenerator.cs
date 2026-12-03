@@ -80,7 +80,14 @@ namespace Player.Tests.Editor
                 float x = (column - (columns - 1) * 0.5f) * spacing;
                 float z = (row - (rows - 1) * 0.5f) * spacing;
 
-                CreateCharacter(root.transform, i, new Vector3(x, 1.05f, z));
+                Vector3 characterPosition = new Vector3(x, 1.05f, z);
+                if (i == 0)
+                {
+                    // Reserve one character as a repeatable moving-platform rider.
+                    characterPosition = new Vector3(40f, 1.75f, 0f);
+                }
+
+                CreateCharacter(root.transform, i, characterPosition);
             }
 
             EditorSceneManager.MarkSceneDirty(scene);
@@ -118,7 +125,7 @@ namespace Player.Tests.Editor
             GameObject platform = GameObject.CreatePrimitive(PrimitiveType.Cube);
             platform.name = "KCC Stress Moving Platform";
             platform.transform.SetParent(parent);
-            platform.transform.position = new Vector3(0f, 0.5f, 0f);
+            platform.transform.position = new Vector3(40f, 0.5f, 0f);
             platform.transform.localScale = new Vector3(5f, 0.5f, 5f);
 
             platform.AddComponent<Rigidbody>();
