@@ -151,6 +151,9 @@ namespace Player.Scripts.Managers
 
             _movementDependency.Motor = kccMotor;
             _movementDependency.InputManager = inputManager;
+            _movementDependency.GroundMovementSettingsOverride = movementProfile != null ? movementProfile.GroundMovementSettings : null;
+            _movementDependency.InAirSettingsOverride = movementProfile != null ? movementProfile.InAirMovementSettings : null;
+            _movementDependency.JumpSettingsOverride = movementProfile != null ? movementProfile.JumpSettings : null;
             _movementDependency.StanceSettings = movementProfile != null && movementProfile.CrouchSlideSettings != null
                 ? movementProfile.CrouchSlideSettings
                 : crouchSlideSettings;
