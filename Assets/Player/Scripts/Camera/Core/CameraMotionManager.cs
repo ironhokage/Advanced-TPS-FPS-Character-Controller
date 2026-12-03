@@ -15,9 +15,10 @@ namespace Player.Scripts.Camera.Core
                 (settings.FirstPersonOnly && !isFirstPerson) ||
                 !grounded || planarVelocity.magnitude < settings.MovementThreshold)
             {
+                var returnBlendSpeed = settings != null ? settings.BlendSpeed : 10f;
                 _currentOffset = Vector3.Lerp(
                     _currentOffset, Vector3.zero,
-                    1f - Mathf.Exp(-Mathf.Max(0f, settings != null ? settings.BlendSpeed : 0f) * Mathf.Max(0f, deltaTime)));
+                    1f - Mathf.Exp(-Mathf.Max(0f, returnBlendSpeed) * Mathf.Max(0f, deltaTime)));
                 return _currentOffset;
             }
 
