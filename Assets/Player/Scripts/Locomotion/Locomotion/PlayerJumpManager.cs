@@ -31,7 +31,7 @@ namespace Player.Locomotion.Locomotion
             InitializeJumpSett(CancellationToken.None, null);
 
         public async UniTask<JumpSettings> InitializeJumpSett(
-            CancellationToken cancellationToken = default,
+            CancellationToken cancellationToken,
             JumpSettings settingsOverride = null)
         {
             if (settingsOverride != null)
